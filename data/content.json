@@ -1,0 +1,856 @@
+{
+  "meta": {
+    "title": "八十七神仙卷",
+    "subtitle": "排队预习",
+    "draftNotice": "",
+    "exhibition": "中国美术馆「悲鸿生命」· 原作陈列至 2026年12月25日",
+    "portraitHint": "横屏观看效果更好"
+  },
+  "segments": [
+    {
+      "id": "rear",
+      "label": "压阵武将",
+      "x0": 0.605,
+      "x1": 0.7,
+      "labelX": 0.65,
+      "focus": {
+        "cx": 0.65,
+        "cy": 0.45,
+        "w": 0.08,
+        "h": 0.86
+      }
+    },
+    {
+      "id": "deity1",
+      "label": "南极帝君",
+      "x0": 0.42,
+      "x1": 0.605,
+      "labelX": 0.5,
+      "focus": {
+        "cx": 0.48,
+        "cy": 0.45,
+        "w": 0.1,
+        "h": 0.86
+      }
+    },
+    {
+      "id": "band",
+      "label": "乐队",
+      "x0": 0.275,
+      "x1": 0.43,
+      "labelX": 0.35,
+      "focus": {
+        "cx": 0.32,
+        "cy": 0.46,
+        "w": 0.09,
+        "h": 0.86
+      }
+    },
+    {
+      "id": "deity2",
+      "label": "东华帝君",
+      "x0": 0.2,
+      "x1": 0.275,
+      "labelX": 0.24,
+      "focus": {
+        "cx": 0.246,
+        "cy": 0.45,
+        "w": 0.08,
+        "h": 0.86
+      }
+    },
+    {
+      "id": "deity3",
+      "label": "仪仗供奉",
+      "x0": 0.095,
+      "x1": 0.2,
+      "labelX": 0.145,
+      "focus": {
+        "cx": 0.145,
+        "cy": 0.45,
+        "w": 0.09,
+        "h": 0.86
+      }
+    },
+    {
+      "id": "van",
+      "label": "开路武将",
+      "x0": 0.0,
+      "x1": 0.095,
+      "labelX": 0.04,
+      "focus": {
+        "cx": 0.045,
+        "cy": 0.42,
+        "w": 0.09,
+        "h": 0.86
+      }
+    }
+  ],
+  "stops": [
+    {
+      "id": "life-buy",
+      "route": "life",
+      "zone": "front",
+      "title": "香港换得",
+      "narration": "常见说法是：一九三七年，也有人记成一九三六年，徐悲鸿在香港经许地山介绍，从德籍马丁夫人处得到这卷。代价是一万余元，再加他自己的七幅画。卷上后来有「悲鸿生命」一印。",
+      "audio": "audio/life-buy.mp3",
+      "focus": {
+        "cx": 0.5,
+        "cy": 0.5,
+        "w": 0.2,
+        "h": 0.8
+      },
+      "focusIds": []
+    },
+    {
+      "id": "life-steal",
+      "route": "life",
+      "zone": "front",
+      "title": "昆明失窃",
+      "narration": "一九四二年五月，这卷在昆明失窃。",
+      "audio": "audio/life-steal.mp3",
+      "focus": {
+        "cx": 0.5,
+        "cy": 0.5,
+        "w": 0.2,
+        "h": 0.8
+      },
+      "focusIds": []
+    },
+    {
+      "id": "life-return",
+      "route": "life",
+      "zone": "front",
+      "title": "成都赎回",
+      "narration": "一九四四年，卷子在成都重新出现，被赎回。印和题跋据说已被挖去。徐悲鸿写过一首诗：「得见神仙一面难，况与伴侣尽情看。人生总是葑菲味，换到金丹凡骨安。」也有说法把行窃者和后来居间的「刘将军」说成同一个人，这只是据说。",
+      "audio": "audio/life-return.mp3",
+      "focus": {
+        "cx": 0.5,
+        "cy": 0.5,
+        "w": 0.2,
+        "h": 0.8
+      },
+      "focusIds": []
+    },
+    {
+      "id": "life-mount",
+      "route": "life",
+      "zone": "front",
+      "title": "一九四八年重裱",
+      "narration": "一九四八年，这卷又经一次重裱。",
+      "audio": "audio/life-mount.mp3",
+      "focus": {
+        "cx": 0.5,
+        "cy": 0.5,
+        "w": 0.2,
+        "h": 0.8
+      },
+      "focusIds": []
+    },
+    {
+      "id": "life-give",
+      "route": "life",
+      "zone": "front",
+      "title": "捐给国家",
+      "narration": "徐悲鸿一九五三年逝世，廖静文把此卷捐献给国家。",
+      "audio": "audio/life-give.mp3",
+      "focus": {
+        "cx": 0.5,
+        "cy": 0.5,
+        "w": 0.2,
+        "h": 0.8
+      },
+      "focusIds": []
+    },
+    {
+      "id": "look-comp",
+      "route": "look",
+      "zone": "paint",
+      "zoom": "whole",
+      "title": "构图",
+      "narration": "从右端看画心怎么起势，再往左记三段，疏密有人概括成「密、密、疏」。队伍画在一条带栏杆的桥上，桥下是云气和荷花，这里只描述画面。也有看法觉得它像壁画起稿用的粉本。这是一种看法，不是定论。",
+      "audio": "audio/look-comp.mp3",
+      "focus": {
+        "cx": 0.42,
+        "cy": 0.48,
+        "w": 0.7,
+        "h": 0.9
+      },
+      "focusIds": []
+    },
+    {
+      "id": "look-glance",
+      "route": "look",
+      "zone": "paint",
+      "title": "人物顾盼",
+      "narration": "再看人与人怎么对视。试着找一位侧过脸吹笛的仙女，两位抱琵琶的仙女，一俯一仰。王鹏把队里三位头光主神比作定海神针。这些都是预习时的找法。",
+      "audio": "audio/look-glance.mp3",
+      "focus": {
+        "cx": 0.3,
+        "cy": 0.46,
+        "w": 0.1,
+        "h": 0.86
+      },
+      "focusIds": [
+        "pipa",
+        "flute"
+      ],
+      "taskAfter": "task-pipa"
+    },
+    {
+      "id": "look-detail",
+      "route": "look",
+      "zone": "paint",
+      "title": "细节",
+      "narration": "凑近看：发丝多用较重的墨，首饰往往留白。王鹏说六十多位仙女的发髻几乎不重样，可以照着这个印象去找。",
+      "audio": "audio/look-detail.mp3",
+      "focus": {
+        "cx": 0.52,
+        "cy": 0.32,
+        "w": 0.08,
+        "h": 0.5
+      },
+      "focusIds": []
+    },
+    {
+      "id": "look-line",
+      "route": "look",
+      "zone": "paint",
+      "title": "线条",
+      "narration": "最后看线。王鹏说这卷的衣纹像一条连绵拉长的竖线，一条线能连得很远。衣带飘起来的样子，后来常被称作「吴带当风」。这是看线的口诀，不是作者已经定了。",
+      "audio": "audio/look-line.mp3",
+      "focus": {
+        "cx": 0.34,
+        "cy": 0.58,
+        "w": 0.08,
+        "h": 0.5
+      },
+      "focusIds": []
+    },
+    {
+      "id": "myth-rear",
+      "route": "myth",
+      "zone": "paint",
+      "title": "右端压阵",
+      "narration": "队伍朝左边走，所以右端是队尾，不是开路。这里有一株斜出的树，旁边是压阵的武将，铠甲和兵器都在。常见数法里神将一共十位，开路的几位画在最左端。",
+      "audio": "audio/myth-rear.mp3",
+      "focus": {
+        "cx": 0.645,
+        "cy": 0.44,
+        "w": 0.09,
+        "h": 0.86
+      },
+      "focusIds": [
+        "general-front",
+        "general-second"
+      ],
+      "taskAfter": "task-general"
+    },
+    {
+      "id": "myth-fusang",
+      "route": "myth",
+      "zone": "paint",
+      "title": "扶桑大帝",
+      "narration": "从右往左走过压阵的武将，下一位主神留着胡须，戴软巾，手里是一把有流苏的团扇，头后隐约有圆光。李凇认为这位扶桑大帝也就是东王公。名字不是画上写的，是对照《朝元仙仗图》认出来的。",
+      "audio": "audio/myth-fusang.mp3",
+      "focus": {
+        "cx": 0.587,
+        "cy": 0.42,
+        "w": 0.04,
+        "h": 0.8
+      },
+      "focusIds": [
+        "fusang"
+      ]
+    },
+    {
+      "id": "myth-nanji",
+      "route": "myth",
+      "zone": "paint",
+      "title": "南极帝君",
+      "narration": "再往左，一位高冠、头后有清楚圆光的，常被比作南极帝君。这是拿有榜题的《朝元仙仗图》来对照的，画上本身没有这个名字。",
+      "audio": "audio/myth-nanji.mp3",
+      "focus": {
+        "cx": 0.478,
+        "cy": 0.44,
+        "w": 0.06,
+        "h": 0.86
+      },
+      "focusIds": [
+        "deity-1"
+      ],
+      "taskAfter": "task-deity1"
+    },
+    {
+      "id": "myth-music",
+      "route": "myth",
+      "zone": "paint",
+      "title": "仙乐",
+      "narration": "这一段是仙乐。可以找一位回头吹笛的仙女，还有两位抱琵琶的，一俯一仰。位置是估计，没有逐一核对。",
+      "audio": "audio/myth-music.mp3",
+      "focus": {
+        "cx": 0.33,
+        "cy": 0.46,
+        "w": 0.08,
+        "h": 0.8
+      },
+      "focusIds": [
+        "pipa",
+        "flute"
+      ],
+      "taskAfter": "task-pipa"
+    },
+    {
+      "id": "myth-donghua",
+      "route": "myth",
+      "zone": "paint",
+      "title": "东华帝君",
+      "narration": "乐队再往左，又一位高冠、带圆光的，常被比作东华帝君。同样是推断，不是画上的款。",
+      "audio": "audio/myth-donghua.mp3",
+      "focus": {
+        "cx": 0.246,
+        "cy": 0.44,
+        "w": 0.06,
+        "h": 0.86
+      },
+      "focusIds": [
+        "deity-2"
+      ],
+      "taskAfter": "task-banner"
+    },
+    {
+      "id": "myth-rite",
+      "route": "myth",
+      "zone": "paint",
+      "title": "仪仗与供奉",
+      "narration": "再往左是仪仗：长幡、华盖，还有捧着香花的人。这里不是主神。",
+      "audio": "audio/myth-rite.mp3",
+      "focus": {
+        "cx": 0.15,
+        "cy": 0.45,
+        "w": 0.1,
+        "h": 0.86
+      },
+      "focusIds": [
+        "rite-zone"
+      ],
+      "taskAfter": "task-child"
+    },
+    {
+      "id": "myth-van",
+      "route": "myth",
+      "zone": "paint",
+      "title": "左端开路",
+      "narration": "最左端才是开路的武将。队伍朝左走，走在最前面的人画在左边。",
+      "audio": "audio/myth-van.mp3",
+      "focus": {
+        "cx": 0.04,
+        "cy": 0.42,
+        "w": 0.08,
+        "h": 0.86
+      },
+      "focusIds": [
+        "tail-general"
+      ],
+      "taskAfter": "task-tail"
+    },
+    {
+      "id": "myth-names",
+      "route": "myth",
+      "zone": "tail",
+      "title": "题跋 · 榜题",
+      "narration": "这几位主神的名字，画上并没有写，多半是对照武宗元《朝元仙仗图》的榜题。题材一般称道教「朝元」。题跋里的「五帝朝元图」，说的是《朝元仙仗图》，不是这卷。徐邦达一九五六年谈的也是《朝元仙仗图》：他觉得原画可能分在两堵墙上，现存的「缺了一卷」。榜题上，他说原字被挖、留着刀痕；李凇说没有看到刀痕。这些都是说法，不是定论。",
+      "audio": "audio/myth-names.mp3",
+      "focus": {
+        "cx": 0.5,
+        "cy": 0.5,
+        "w": 0.2,
+        "h": 0.8
+      },
+      "focusIds": []
+    },
+    {
+      "id": "date-ask",
+      "route": "date",
+      "zone": "tail",
+      "title": "没有款识",
+      "narration": "画上没有款识。到底是谁画的？下面几说并列，这里不下结论。",
+      "audio": "audio/date-ask.mp3",
+      "focus": {
+        "cx": 0.5,
+        "cy": 0.5,
+        "w": 0.2,
+        "h": 0.8
+      },
+      "focusIds": []
+    },
+    {
+      "id": "date-xu",
+      "route": "date",
+      "zone": "tail",
+      "title": "徐悲鸿",
+      "narration": "徐悲鸿把它归到吴道子、盛唐一路。",
+      "audio": "audio/date-xu.mp3",
+      "focus": {
+        "cx": 0.5,
+        "cy": 0.5,
+        "w": 0.2,
+        "h": 0.8
+      },
+      "focusIds": []
+    },
+    {
+      "id": "date-late",
+      "route": "date",
+      "zone": "tail",
+      "title": "张大千、谢稚柳",
+      "narration": "张大千、谢稚柳更倾向于晚唐。",
+      "audio": "audio/date-late.mp3",
+      "focus": {
+        "cx": 0.5,
+        "cy": 0.5,
+        "w": 0.2,
+        "h": 0.8
+      },
+      "focusIds": []
+    },
+    {
+      "id": "date-song",
+      "route": "date",
+      "zone": "tail",
+      "title": "徐邦达",
+      "narration": "徐邦达认为这是宋代的摹本。",
+      "audio": "audio/date-song.mp3",
+      "focus": {
+        "cx": 0.5,
+        "cy": 0.5,
+        "w": 0.2,
+        "h": 0.8
+      },
+      "focusIds": []
+    },
+    {
+      "id": "date-early",
+      "route": "date",
+      "zone": "tail",
+      "title": "李凇",
+      "narration": "李凇的看法更近于北宋初年。",
+      "audio": "audio/date-early.mp3",
+      "focus": {
+        "cx": 0.5,
+        "cy": 0.5,
+        "w": 0.2,
+        "h": 0.8
+      },
+      "focusIds": []
+    },
+    {
+      "id": "date-wang",
+      "route": "date",
+      "zone": "tail",
+      "title": "王鹏",
+      "narration": "王鹏倾向把这卷放到宋代。",
+      "audio": "audio/date-wang.mp3",
+      "focus": {
+        "cx": 0.5,
+        "cy": 0.5,
+        "w": 0.2,
+        "h": 0.8
+      },
+      "focusIds": []
+    },
+    {
+      "id": "date-compare",
+      "route": "date",
+      "zone": "tail",
+      "title": "与朝元仙仗图",
+      "narration": "它和武宗元的《朝元仙仗图》看起来很像，但是另一卷，一般归于北宋武宗元。论线时，有人用「曹衣出水」说衣服贴身、像刚从水里出来，用「吴带当风」说衣带飞扬。这卷飘带多，常被归到后一句。作者仍无定论。",
+      "audio": "audio/date-compare.mp3",
+      "focus": {
+        "cx": 0.5,
+        "cy": 0.5,
+        "w": 0.2,
+        "h": 0.8
+      },
+      "focusIds": [],
+      "taskAfter": "task-tail"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "task-general",
+      "segmentId": "rear",
+      "prompt": "找出右端斜树旁、压阵的神将",
+      "targetId": "general-front",
+      "seal": "将"
+    },
+    {
+      "id": "task-deity1",
+      "segmentId": "deity1",
+      "prompt": "找出这一段里头后有圆光的主神",
+      "targetId": "deity-1",
+      "seal": "神"
+    },
+    {
+      "id": "task-pipa",
+      "segmentId": "band",
+      "prompt": "找出抱琵琶的乐女",
+      "targetId": "pipa",
+      "seal": "琶"
+    },
+    {
+      "id": "task-banner",
+      "segmentId": "deity3",
+      "prompt": "找出高举长幡的玉女",
+      "targetId": "banner-real",
+      "seal": "幡"
+    },
+    {
+      "id": "task-child",
+      "segmentId": "deity3",
+      "prompt": "找出捧着香炉的那一位",
+      "targetId": "child-offering",
+      "seal": "童"
+    },
+    {
+      "id": "task-tail",
+      "segmentId": "van",
+      "prompt": "找出最左端、开路的神将",
+      "targetId": "tail-general",
+      "seal": "尾"
+    }
+  ],
+  "quickView": [
+    {
+      "id": "qv-buy",
+      "title": "身世",
+      "line": "香港以画换卷，盖「悲鸿生命」",
+      "image": "images/thumbs/qv-seal.webp"
+    },
+    {
+      "id": "qv-back",
+      "title": "失而复得",
+      "line": "昆明失窃，成都赎回",
+      "image": "images/scroll/preview.webp"
+    },
+    {
+      "id": "qv-comp",
+      "title": "构图",
+      "line": "从右端看起势，桥栏与荷花，记「密、密、疏」",
+      "image": "images/thumbs/qv-bridge.webp"
+    },
+    {
+      "id": "qv-glance",
+      "title": "顾盼",
+      "line": "笛与琵琶，主神像定海神针",
+      "image": "images/thumbs/qv-band.webp"
+    },
+    {
+      "id": "qv-god",
+      "title": "主神",
+      "line": "扶桑在右，南极、东华有圆光",
+      "image": "images/thumbs/qv-deity1.webp"
+    },
+    {
+      "id": "qv-sash",
+      "title": "吴带当风",
+      "line": "看飘带，不等于作者已定",
+      "image": "images/thumbs/qv-deity2.webp"
+    },
+    {
+      "id": "qv-date",
+      "title": "年代",
+      "line": "无款。唐或宋，几说并列",
+      "image": "images/thumbs/qv-title.webp"
+    }
+  ],
+  "quiz": {
+    "intro": "四个小问题，看看你更接近队伍里的哪一种人。没有对错。",
+    "tieBreak": [
+      "zhushen",
+      "shenjiang",
+      "yunv",
+      "yueji",
+      "jintong",
+      "nanxian"
+    ],
+    "questions": [
+      {
+        "id": "q1",
+        "text": "若让你走在这支队伍里，你更想站在哪里？",
+        "options": [
+          {
+            "id": "a",
+            "text": "最前面，替大家开路",
+            "scores": {
+              "shenjiang": 3
+            }
+          },
+          {
+            "id": "b",
+            "text": "众人环绕的中央",
+            "scores": {
+              "zhushen": 3
+            }
+          },
+          {
+            "id": "c",
+            "text": "一侧，把长幡高高举起",
+            "scores": {
+              "yunv": 3
+            }
+          },
+          {
+            "id": "d",
+            "text": "乐声连着的那一段",
+            "scores": {
+              "yueji": 3
+            }
+          }
+        ]
+      },
+      {
+        "id": "q2",
+        "text": "看画的时候，目光先落在哪里？",
+        "options": [
+          {
+            "id": "a",
+            "text": "盔甲和兵器",
+            "scores": {
+              "shenjiang": 2
+            }
+          },
+          {
+            "id": "b",
+            "text": "头后那一圈圆光",
+            "scores": {
+              "zhushen": 2
+            }
+          },
+          {
+            "id": "c",
+            "text": "琵琶和笛子",
+            "scores": {
+              "yueji": 2
+            }
+          },
+          {
+            "id": "d",
+            "text": "手里捧着的花和器具",
+            "scores": {
+              "jintong": 4
+            }
+          }
+        ]
+      },
+      {
+        "id": "q3",
+        "text": "排队的这段时间，你更像哪一种？",
+        "options": [
+          {
+            "id": "a",
+            "text": "话少，先把衣冠整理好",
+            "scores": {
+              "nanxian": 4
+            }
+          },
+          {
+            "id": "b",
+            "text": "步子轻，衣带想飘起来",
+            "scores": {
+              "yunv": 2
+            }
+          },
+          {
+            "id": "c",
+            "text": "小心手里的东西，怕洒了",
+            "scores": {
+              "jintong": 2
+            }
+          },
+          {
+            "id": "d",
+            "text": "跟着旁边的节拍走",
+            "scores": {
+              "yueji": 2
+            }
+          }
+        ]
+      },
+      {
+        "id": "q4",
+        "text": "你希望队伍里的人怎么记得你？",
+        "options": [
+          {
+            "id": "a",
+            "text": "「中间那位」",
+            "scores": {
+              "zhushen": 2
+            }
+          },
+          {
+            "id": "b",
+            "text": "「打头的」",
+            "scores": {
+              "shenjiang": 2
+            }
+          },
+          {
+            "id": "c",
+            "text": "「举幡的」",
+            "scores": {
+              "yunv": 2
+            }
+          },
+          {
+            "id": "d",
+            "text": "「后面那位先生」",
+            "scores": {
+              "nanxian": 2
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "figures": [
+    {
+      "id": "zhushen",
+      "name": "主神",
+      "line": "常见数法里的三位头光主神之一，站在队伍之中。",
+      "seal": "主神",
+      "image": "images/cards/zhushen.webp",
+      "crop": {
+        "x": 0.462,
+        "y": 0.1,
+        "w": 0.032,
+        "h": 0.66
+      }
+    },
+    {
+      "id": "shenjiang",
+      "name": "神将",
+      "line": "开路或压阵的武将，常见数法里一共十位。",
+      "seal": "神将",
+      "image": "images/cards/shenjiang.webp",
+      "crop": {
+        "x": 0.636,
+        "y": 0.08,
+        "w": 0.028,
+        "h": 0.68
+      }
+    },
+    {
+      "id": "yunv",
+      "name": "持幡玉女",
+      "line": "高举长幡的玉女，幡盖和衣带都随队伍展开。",
+      "seal": "玉女",
+      "image": "images/cards/yunv.webp",
+      "crop": {
+        "x": 0.168,
+        "y": 0.02,
+        "w": 0.026,
+        "h": 0.78
+      }
+    },
+    {
+      "id": "yueji",
+      "name": "奏乐仙女",
+      "line": "队中奏乐的仙女，琵琶、笛子都在这一列里。",
+      "seal": "奏乐",
+      "image": "images/cards/yueji.webp",
+      "crop": {
+        "x": 0.274,
+        "y": 0.14,
+        "w": 0.034,
+        "h": 0.66
+      }
+    },
+    {
+      "id": "jintong",
+      "name": "捧供品金童",
+      "line": "双手捧着器具，走在玉女身旁。常见数法里，这类人物算在金童玉女之中。",
+      "seal": "金童",
+      "image": "images/cards/jintong.webp",
+      "crop": {
+        "x": 0.132,
+        "y": 0.14,
+        "w": 0.03,
+        "h": 0.68
+      }
+    },
+    {
+      "id": "nanxian",
+      "name": "男仙",
+      "line": "戴冠、有胡须的男仙，常见数法里一共七位。",
+      "seal": "男仙",
+      "image": "images/cards/nanxian.webp",
+      "crop": {
+        "x": 0.584,
+        "y": 0.12,
+        "w": 0.03,
+        "h": 0.62
+      }
+    }
+  ],
+  "ui": {
+    "enterSlow": "排队慢慢看",
+    "enterQuick": "现场速览",
+    "back": "返回",
+    "startGuide": "开始讲解",
+    "resumeGuide": "继续讲解",
+    "freeLook": "自由看",
+    "prev": "上一处",
+    "next": "下一处",
+    "play": "播放",
+    "pause": "暂停",
+    "zoomIn": "放大",
+    "zoomOut": "缩小",
+    "fit": "适配",
+    "collapse": "收起",
+    "expand": "展开",
+    "skipTask": "跳过",
+    "found": "找到了",
+    "miss": "再看看",
+    "seekRemaining": "去找一找",
+    "cardLocked": "集齐六印后开启",
+    "cardReady": "领取神仙卡",
+    "saveCard": "保存图片",
+    "retryQuiz": "再答一次",
+    "backToScroll": "返回看卷",
+    "quizStart": "开始",
+    "wakeOn": "已尽量保持屏幕常亮",
+    "wakeOff": "此浏览器不能锁定屏幕，请自行调高亮度",
+    "swipeAway": "已先停下讲解，可以自己拖着看。",
+    "sealProgress": "六印集齐后，可制神仙卡",
+    "loadFail": "卷轴没有载入。请确认 data、js 与 images 和这个页面在同一目录。",
+    "saveOk": "已开始下载",
+    "saveLongPress": "长按图片保存到相册",
+    "saveFail": "这个浏览器不能直接保存，请长按图片",
+    "quickLead": "先看这几处。神仙卡要在卷上集齐六印，才能打开。",
+    "idleCaption": "画从右向左看：引首、画心、拖尾。文字在下面滚，画只跟着手指走。",
+    "freeRoute": "自由浏览"
+  },
+  "routes": [
+    {
+      "id": "life",
+      "label": "身世路线",
+      "color": "#a33b32"
+    },
+    {
+      "id": "look",
+      "label": "鉴赏路线",
+      "color": "#2a3f66"
+    },
+    {
+      "id": "myth",
+      "label": "神话路线",
+      "color": "#8d5a2b"
+    },
+    {
+      "id": "date",
+      "label": "年代路线",
+      "color": "#2c6b52"
+    }
+  ]
+}

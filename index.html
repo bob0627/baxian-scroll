@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f3ead8">
+  <title>八十七神仙卷 · 排队预习</title>
+  <link rel="icon" href="images/icon.svg">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <div id="app">
+    <p id="orient-hint" class="orient-hint">横屏观看效果更好</p>
+    <p id="load-fail" class="load-fail" hidden></p>
+
+    <section id="screen-open" class="screen" data-screen="open">
+      <div class="open-layout">
+        <div id="open-main" class="open-main">
+          <div id="unroll" class="unroll">
+            <div class="roller" aria-hidden="true"></div>
+            <div id="unroll-window" class="unroll-window">
+              <img id="unroll-img" alt="八十七神仙卷全卷缩图" src="images/scroll/preview.webp">
+            </div>
+            <div class="roller" aria-hidden="true"></div>
+          </div>
+          <div class="open-actions">
+            <button type="button" class="primary" data-action="enter-slow">排队慢慢看</button>
+            <button type="button" data-action="enter-quick">现场速览</button>
+          </div>
+          <p id="open-note" class="open-note"></p>
+        </div>
+        <h1 class="vert-title">八十七神仙卷<span class="sep">·</span>排队预习</h1>
+      </div>
+    </section>
+
+    <section id="screen-viewer" class="screen" data-screen="viewer" hidden>
+      <div id="stage" class="stage">
+        <div id="world" class="world">
+          <div class="roller roller-end roller-left" aria-hidden="true"></div>
+          <div id="colophon" class="mount mount-tail"></div>
+          <div id="painting" class="painting">
+            <div id="tiles"></div>
+            <svg id="overlay"></svg>
+            <div id="seals"></div>
+          </div>
+          <div id="frontis" class="mount mount-front"></div>
+          <div class="roller roller-end roller-right" aria-hidden="true"></div>
+        </div>
+        <div id="labels" class="labels"></div>
+        <div id="markers" class="markers"></div>
+        <p id="tap-note" class="tap-note" hidden></p>
+        <button type="button" id="menu-btn" class="menu-btn" data-action="toggle-menu">目录</button>
+        <div id="popover" class="popover" hidden>
+          <p id="popover-title" class="popover-title"></p>
+          <div class="popover-body">
+            <p id="popover-text"></p>
+          </div>
+          <div class="popover-actions">
+            <button type="button" id="btn-audio" data-action="play-stop">播放</button>
+            <button type="button" data-action="close-popover">关闭</button>
+          </div>
+        </div>
+        <div id="task-float" class="task-float" hidden>
+          <p id="task-prompt"></p>
+          <button type="button" data-action="skip-task">跳过</button>
+        </div>
+        <div id="route-bar" class="route-bar" hidden>
+          <button type="button" data-action="route-prev">上一处</button>
+          <p id="route-label"></p>
+          <button type="button" data-action="route-next">下一处</button>
+          <button type="button" data-action="route-clear">自由看</button>
+        </div>
+      </div>
+      <div id="explain" class="explain">
+        <div id="explain-list"></div>
+        <p id="draft-note" class="draft-note"></p>
+      </div>
+      <div id="menu-panel" class="menu-panel" hidden>
+        <div class="menu-head">
+          <p>目录</p>
+          <button type="button" data-action="toggle-menu">关闭</button>
+        </div>
+        <p class="menu-note">选一条路线，只看这一路的「讲」，并逐段移过去。不选则自由滑动，四种颜色都在。</p>
+        <div id="route-buttons" class="route-buttons"></div>
+        <div id="minimap" class="minimap">
+          <img id="minimap-img" alt="">
+          <div id="minimap-bands"></div>
+          <div id="minimap-vp"></div>
+        </div>
+        <p id="seal-progress" class="seal-progress"></p>
+        <div id="seal-dots" class="seal-dots"></div>
+        <div class="menu-actions">
+          <button type="button" data-action="back">返回</button>
+          <button type="button" data-action="route-clear">自由浏览</button>
+          <button type="button" data-action="zoom-out">缩小</button>
+          <button type="button" data-action="zoom-in">放大</button>
+          <button type="button" data-action="zoom-fit">适配</button>
+          <button type="button" data-action="seek-task" id="btn-seek">去找一找</button>
+          <button type="button" data-action="enter-quick">现场速览</button>
+          <button type="button" data-action="open-quiz" id="btn-card" disabled>神仙卡</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="screen-quick" class="screen" data-screen="quick" hidden>
+      <header class="topbar">
+        <button type="button" data-action="back">返回</button>
+        <h2>现场速览</h2>
+        <button type="button" data-action="back-viewer">去卷上看</button>
+      </header>
+      <div class="quick-wrap">
+        <p id="quick-lead" class="quick-lead">先看这几处。神仙卡要在卷上集齐六印，才能打开。</p>
+        <p id="wake-status" class="wake-status"></p>
+        <ol id="quick-list" class="quick-list"></ol>
+        <p class="open-note">中国美术馆「悲鸿生命」· 原作陈列至 2026年12月25日</p>
+        <button type="button" data-action="open-quiz" disabled>集齐六印后开启</button>
+        <p class="quick-lock">现场速览不代替找印。六印集齐后，目录和这里都会打开神仙卡。</p>
+      </div>
+    </section>
+
+    <section id="screen-quiz" class="screen" data-screen="quiz" hidden>
+      <header class="topbar">
+        <button type="button" data-action="back-viewer">返回看卷</button>
+        <h2>神仙卡</h2>
+        <p id="quiz-progress" class="quiz-progress"></p>
+      </header>
+      <div class="quiz-wrap">
+        <p id="quiz-intro" class="quiz-intro"></p>
+        <div id="quiz-body"></div>
+      </div>
+    </section>
+
+    <section id="screen-card" class="screen" data-screen="card" hidden>
+      <header class="topbar">
+        <button type="button" data-action="back-viewer">返回看卷</button>
+        <h2 id="card-name">神仙卡</h2>
+      </header>
+      <div class="card-wrap">
+        <canvas id="card-canvas"></canvas>
+        <div class="card-actions">
+          <button type="button" class="primary" data-action="save-card">保存图片</button>
+          <button type="button" data-action="retry-quiz">再答一次</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div id="save-layer" class="save-layer" hidden>
+    <div class="save-panel">
+      <p id="save-note">长按图片保存到相册</p>
+      <img id="save-preview" alt="">
+      <button type="button" data-action="close-save">关闭</button>
+    </div>
+  </div>
+  <p id="toast" class="toast" hidden></p>
+
+  <script src="data/content.js"></script>
+  <script src="data/hotspots.js"></script>
+  <script src="data/manifest.js"></script>
+  <script src="js/util.js"></script>
+  <script src="js/save.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/scroll.js"></script>
+  <script src="js/guide.js"></script>
+  <script src="js/quiz.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
