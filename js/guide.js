@@ -140,8 +140,15 @@
     task = item;
     taskReturn = ret;
     mode = 'find';
-    var seg = CX.segmentById(item.segmentId);
-    if (seg) CX.scroll.panTo(CX.scroll.stopNorm({ focus: seg.focus }).x, true);
+    // Put the task's target figure at the horizontal centre (portrait first), keeping fit-height zoom.
+    var target = CX.hotspotById(item.targetId);
+    if (target) {
+      var tc = CX.hotspotCenter(target);
+      CX.scroll.panTo(CX.scroll.stopNorm({ focus: { cx: tc.x, cy: tc.y } }).x, true);
+    } else {
+      var seg = CX.segmentById(item.segmentId);
+      if (seg) CX.scroll.panTo(CX.scroll.stopNorm({ focus: seg.focus }).x, true);
+    }
     CX.scroll.clearGuideVisual();
     if (CX.popover) CX.popover.close(true);
     setTask(item.prompt);
@@ -179,9 +186,26 @@
     global.setTimeout(function () { note.hidden = true; }, 800);
   }
 
+  // The flute hotspot (smaller) overlaps the pipa polygon, so the plain hit test returns
+  // 'flute' on much of the pipa player. During the pipa task only, a tap inside the pipa
+  // hotspot that lies on the pipa player's side (right of x 0.289 of the painting) counts.
+  var PIPA_SIDE_MIN_X = 0.289;
+  function onPipaPlayer(info) {
+    var pipa = CX.hotspotById('pipa');
+    var painting = CX.byId('painting');
+    if (!pipa || !painting) return false;
+    var r = painting.getBoundingClientRect();
+    if (!r.width || !r.height) return false;
+    var ix = (info.clientX - r.left) / r.width;
+    var iy = (info.clientY - r.top) / r.height;
+    if (ix < PIPA_SIDE_MIN_X) return false;
+    return CX.pointInHotspot(pipa, ix, iy, 1.18);
+  }
+
   CX.on('tap', function (info) {
     if (mode === 'find' && task) {
       if (info.hotspot && info.hotspot.id === task.targetId) succeed();
+      else if (task.targetId === 'pipa' && onPipaPlayer(info)) succeed();
       else miss();
       return;
     }
