@@ -77,16 +77,6 @@
     return n;
   }
 
-  function paintAudioButtons() {
-    var playing = CX.audio.isPlaying();
-    var buttons = document.querySelectorAll('[data-action="play-stop"]');
-    for (var i = 0; i < buttons.length; i++) {
-      var id = buttons[i].getAttribute('data-id');
-      var on = playing && id === playingId;
-      buttons[i].textContent = on ? (ui().pause || '暂停') : (ui().play || '播放');
-    }
-  }
-
   function setTask(prompt) {
     var box = CX.byId('task-float');
     var text = CX.byId('task-prompt');
@@ -103,12 +93,9 @@
     mode = 'off';
     task = null;
     playingId = '';
-    CX.audio.stop();
     CX.scroll.clearGuideVisual();
     setTask('');
     if (CX.popover) CX.popover.close(true);
-    paintAudioButtons();
-    CX.emit('audio-progress', { ratio: 0 });
   }
 
   function showStop(i) {
@@ -123,27 +110,15 @@
     task = null;
     advancing = false;
     var stop = list[i];
-    var seg = CX.segmentById(stop.segmentId);
-    var at = CX.scroll.stopNorm(stop);
-    CX.scroll.panTo(at.x, true, stop.zoom || '');
     CX.scroll.setGuideVisual({
       dim: !!(stop.focusIds && stop.focusIds.length),
       focusIds: stop.focusIds || [],
-      labels: isPortrait(),
+      labels: false,
       segmentId: stop.segmentId
     });
     setTask('');
     if (CX.explain) CX.explain.reveal(stop.id);
-    if (!isPortrait() && CX.popover) CX.popover.open(stop, true);
-    if (isPortrait() && CX.popover) CX.popover.close(true);
-    playingId = stop.id;
-    var ms = CX.audio.estimateMs(stop.narration);
-    CX.audio.play(stop.audio, ms, function () {
-      if (mode !== 'narrate' || index !== i) return;
-      global.setTimeout(function () {
-        if (mode === 'narrate' && index === i) onStopEnded();
-      }, 500);
-    });
+    if (CX.popover) CX.popover.open(stop, true);
   }
 
   function onStopEnded() {
@@ -165,7 +140,6 @@
     task = item;
     taskReturn = ret;
     mode = 'find';
-    CX.audio.stop();
     var seg = CX.segmentById(item.segmentId);
     if (seg) CX.scroll.panTo(CX.scroll.stopNorm({ focus: seg.focus }).x, true);
     CX.scroll.clearGuideVisual();
@@ -235,10 +209,6 @@
     CX.emit('toast', ui().swipeAway || '');
   });
 
-  CX.on('audio', function () {
-    paintAudioButtons();
-  });
-
   CX.guide = {
     state: function () { return mode; },
     index: function () { return index; },
@@ -272,23 +242,7 @@
       });
       if (CX.explain) CX.explain.mark(stop.id);
     },
-    play: function (id) {
-      var found = stopById(id);
-      if (!found) return;
-      if (playingId === id && CX.audio.isPlaying()) {
-        CX.audio.pause();
-        playingId = '';
-        paintAudioButtons();
-        return;
-      }
-      playingId = id;
-      var ms = CX.audio.estimateMs(found.stop.narration);
-      CX.audio.play(found.stop.audio, ms, function () {
-        if (playingId === id && mode !== 'narrate') playingId = '';
-        paintAudioButtons();
-      });
-      paintAudioButtons();
-    },
+    play: function () {},
     beginSync: function () { syncing = true; },
     endSync: function () { syncing = false; },
     init: function () {

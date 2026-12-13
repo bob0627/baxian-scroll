@@ -91,6 +91,25 @@
   function closeMenu() {
     var panel = CX.byId('menu-panel');
     if (panel) panel.hidden = true;
+    if (CX.scroll && CX.scroll.holdAuto) CX.scroll.holdAuto('menu', false);
+  }
+
+  function syncChrome() {
+    if (!CX.scroll || !CX.scroll.autoOn) return;
+    var autoBtn = CX.byId('btn-auto');
+    var speedBtn = CX.byId('btn-speed');
+    var dotsBtn = CX.byId('btn-dots');
+    if (autoBtn) {
+      var on = CX.scroll.autoOn();
+      autoBtn.textContent = on ? '自动' : '手动';
+      autoBtn.classList.toggle('is-on', on);
+    }
+    if (speedBtn) speedBtn.textContent = CX.scroll.speedLabel();
+    if (dotsBtn) {
+      var dots = CX.scroll.dotsOn();
+      dotsBtn.textContent = dots ? '点' : '点隐';
+      dotsBtn.classList.toggle('is-on', dots);
+    }
   }
 
   function isPortrait() {
@@ -133,14 +152,8 @@
       title.textContent = stop.title || '';
       var body = document.createElement('p');
       body.textContent = CX.noOrphan(stop.narration || '');
-      var btn = document.createElement('button');
-      btn.type = 'button';
-      btn.setAttribute('data-action', 'play-stop');
-      btn.setAttribute('data-id', stop.id);
-      btn.textContent = '播放';
       card.appendChild(title);
       card.appendChild(body);
-      card.appendChild(btn);
       host.appendChild(card);
     }
     if (!explainBound) {
@@ -220,37 +233,143 @@
   };
 
   var popStop = null;
+  var popSide = null;
+  var closeTimer = 0;
+  var closing = false;
+  var fadeBound = false;
+
+  function dotPoint(stop, stage) {
+    var dot = document.querySelector('.marker[data-id="' + stop.id + '"]');
+    if (dot) {
+      var r = dot.getBoundingClientRect();
+      var s = stage.getBoundingClientRect();
+      return { x: r.left + r.width / 2 - s.left, y: r.top + r.height / 2 - s.top };
+    }
+    var norm = CX.scroll.stopNorm(stop);
+    return CX.scroll.stagePoint(norm.x, norm.y);
+  }
 
   function placePopover(stop) {
     var el = CX.byId('popover');
     var stage = CX.byId('stage');
     if (!el || !stop || !stage || !CX.scroll.stagePoint) return;
-    var norm = CX.scroll.stopNorm(stop);
-    var pt = CX.scroll.stagePoint(norm.x, norm.y);
-    var snap = CX.scroll.snapshot();
-    var world = CX.byId('world');
-    var half = 22;
-    var hot = null;
-    if (stop.focusIds && stop.focusIds.length) hot = CX.hotspotById(stop.focusIds[0]);
-    if (hot && hot.rx && world && snap.k) {
-      var paintW = world.offsetWidth;
-      if (CX.scroll.imageWidth) paintW = CX.scroll.imageWidth();
-      half = Math.max(22, hot.rx * paintW * snap.k);
+    var sw = stage.clientWidth || 1;
+    var sh = stage.clientHeight || 1;
+    var pt = dotPoint(stop, stage);
+    if (!popSide) {
+      popSide = { below: pt.y < sh * 0.5, left: pt.x >= sw * 0.5 };
     }
     var margin = 8;
-    var popW = Math.min(230, Math.max(160, stage.clientWidth - margin * 2));
+    var popW = Math.min(300, Math.max(168, sw - margin * 2));
+    if (sw >= 700) popW = Math.min(340, Math.round(sw * 0.4));
     el.style.width = popW + 'px';
-    var maxH = Math.min(320, Math.max(140, stage.clientHeight - margin * 2 - 8));
+    var topClear = 44;
+    var route = CX.byId('route-bar');
+    if (route && !route.hidden) topClear = 78;
+    var botClear = 44;
+    var maxH = Math.round(sh * 0.5);
+    if (maxH > Math.round(sh * 0.55)) maxH = Math.round(sh * 0.55);
+    if (maxH < Math.round(sh * 0.45)) maxH = Math.round(sh * 0.45);
+    var room = sh - topClear - botClear - margin * 2;
+    if (maxH > room) maxH = Math.max(120, room);
     el.style.maxHeight = maxH + 'px';
-    var spaceRight = stage.clientWidth - (pt.x + half);
-    var spaceLeft = pt.x - half;
-    var left = spaceRight >= spaceLeft ? pt.x + half + 10 : pt.x - half - 10 - popW;
-    left = Math.max(margin, Math.min(left, stage.clientWidth - popW - margin));
-    var top = pt.y - 16;
-    if (top + maxH > stage.clientHeight - margin) top = stage.clientHeight - margin - maxH;
-    if (top < margin) top = margin;
+    el.style.setProperty('--pop-w', popW + 'px');
+    var cardH = el.offsetHeight || maxH;
+    if (cardH > maxH) cardH = maxH;
+    if (cardH < 80) cardH = Math.min(maxH, 160);
+    var top = popSide.below ? (sh - botClear - margin - cardH) : topClear;
+    var left = popSide.left ? margin : (sw - popW - margin);
+    if (top < topClear) top = topClear;
+    if (top + cardH > sh - margin) top = Math.max(topClear, sh - margin - cardH);
+    left = Math.max(margin, Math.min(left, sw - popW - margin));
     el.style.left = left + 'px';
     el.style.top = top + 'px';
+  }
+
+  function bindCardScroll() {
+    if (fadeBound) return;
+    var body = CX.byId('popover-text');
+    if (!body) return;
+    body.addEventListener('scroll', function () { markCardFade(body); });
+    fadeBound = true;
+  }
+
+  function markCardFade(body) {
+    var fade = CX.byId('popover-fade');
+    if (!fade || !body) return;
+    var more = body.scrollHeight > body.clientHeight + 8 &&
+      body.scrollTop + body.clientHeight < body.scrollHeight - 8;
+    if (more) fade.classList.add('is-on');
+    else fade.classList.remove('is-on');
+  }
+
+  function fillCardText(raw) {
+    var host = CX.byId('popover-text');
+    if (!host) return;
+    while (host.firstChild) host.removeChild(host.firstChild);
+    var chunks = String(raw || '').split(/\n\n+/);
+    var n = 0;
+    var reduce = CX.reducedMotion();
+    for (var i = 0; i < chunks.length; i++) {
+      var piece = chunks[i].replace(/^\s+|\s+$/g, '');
+      if (!piece) continue;
+      var p = document.createElement('p');
+      p.className = 'popover-p';
+      var delay = reduce ? 0 : 680 + n * 60;
+      p.style.webkitAnimationDelay = delay + 'ms';
+      p.style.animationDelay = delay + 'ms';
+      var lines = piece.split('\n');
+      for (var j = 0; j < lines.length; j++) {
+        if (j) p.appendChild(document.createElement('br'));
+        p.appendChild(document.createTextNode(CX.noOrphan(lines[j])));
+      }
+      host.appendChild(p);
+      n += 1;
+    }
+    host.scrollTop = 0;
+  }
+
+  function fitCardHeight() {
+    var el = CX.byId('popover');
+    var body = CX.byId('popover-text');
+    if (!el || !body) return;
+    var head = el.querySelector('.popover-head');
+    var maxH = parseInt(el.style.maxHeight, 10) || 240;
+    var headH = head ? head.offsetHeight : 36;
+    body.style.maxHeight = Math.max(72, maxH - headH - 22) + 'px';
+    el.style.height = 'auto';
+    markCardFade(body);
+  }
+
+  function bloomAt(stop) {
+    var bloom = CX.byId('ink-bloom');
+    var stage = CX.byId('stage');
+    if (!bloom || !stage || !stop || CX.reducedMotion()) return;
+    var pt = dotPoint(stop, stage);
+    bloom.hidden = false;
+    bloom.style.left = pt.x + 'px';
+    bloom.style.top = pt.y + 'px';
+    bloom.classList.remove('is-on');
+    void bloom.offsetWidth;
+    bloom.classList.add('is-on');
+  }
+
+  function finishClose(silent) {
+    var el = CX.byId('popover');
+    var bloom = CX.byId('ink-bloom');
+    closing = false;
+    popStop = null;
+    popSide = null;
+    if (el) {
+      el.hidden = true;
+      el.classList.remove('is-opening');
+      el.classList.remove('is-closing');
+    }
+    if (bloom) bloom.classList.remove('is-on');
+    if (CX.scroll.holdAuto) CX.scroll.holdAuto('card', false);
+    if (!silent && CX.guide && CX.guide.state() === 'off' && CX.scroll.clearGuideVisual) {
+      CX.scroll.clearGuideVisual();
+    }
   }
 
   CX.popover = {
@@ -260,22 +379,50 @@
     },
     close: function (silent) {
       var el = CX.byId('popover');
-      popStop = null;
-      if (el) el.hidden = true;
-      if (!silent && CX.guide.state() === 'off') CX.scroll.clearGuideVisual();
+      global.clearTimeout(closeTimer);
+      if (!el || el.hidden || silent) {
+        finishClose(!!silent);
+        return;
+      }
+      if (closing) return;
+      closing = true;
+      el.classList.remove('is-opening');
+      el.classList.add('is-closing');
+      var ms = CX.reducedMotion() ? 180 : 400;
+      closeTimer = global.setTimeout(function () { finishClose(false); }, ms);
     },
     open: function (stop, fromTour) {
       var el = CX.byId('popover');
       var title = CX.byId('popover-title');
-      var text = CX.byId('popover-text');
-      var audioBtn = CX.byId('btn-audio');
       if (!el || !stop) return;
+      global.clearTimeout(closeTimer);
+      closing = false;
+      var same = popStop && popStop.id === stop.id && !el.hidden && !el.classList.contains('is-closing');
       popStop = stop;
+      if (!same) popSide = null;
       if (title) title.textContent = stop.title || '';
-      if (text) text.textContent = CX.noOrphan(stop.narration || '');
-      if (audioBtn) audioBtn.setAttribute('data-id', stop.id);
-      placePopover(stop);
+      fillCardText(stop.narration || '');
+      if (CX.scroll.holdAuto) CX.scroll.holdAuto('card', true);
       el.hidden = false;
+      el.classList.remove('is-closing');
+      el.classList.remove('is-opening');
+      placePopover(stop);
+      var from = (popSide && popSide.left) ? 'right' : 'left';
+      el.setAttribute('data-from', from);
+      fitCardHeight();
+      placePopover(stop);
+      bindCardScroll();
+      void el.offsetWidth;
+      el.classList.add('is-opening');
+      if (!same) bloomAt(stop);
+      if (!same && CX.scroll.nudgeBeside && stageReady()) {
+        var stage = CX.byId('stage');
+        var sw = stage.clientWidth || 1;
+        var sh = stage.clientHeight || 1;
+        var aimX = popSide && popSide.left ? sw * 0.68 : sw * 0.32;
+        var aimY = popSide && popSide.below ? sh * 0.32 : sh * 0.62;
+        CX.scroll.nudgeBeside(stop, aimX, aimY);
+      }
       if (!fromTour && CX.guide.state() === 'off' && !CX.route.active()) {
         CX.scroll.setGuideVisual({
           dim: false,
@@ -286,6 +433,11 @@
       }
     }
   };
+
+  function stageReady() {
+    var stage = CX.byId('stage');
+    return !!(stage && stage.clientWidth > 40 && stage.clientHeight > 40);
+  }
 
   function routeMeta(id) {
     var list = (CX.content && CX.content.routes) || [];
@@ -341,8 +493,6 @@
     if (index >= list.length) index = list.length - 1;
     routeIndex = index;
     var stop = list[index];
-    var at = CX.scroll.stopNorm(stop);
-    CX.scroll.panTo(at.x, animate !== false, stop.zoom || '');
     CX.scroll.setGuideVisual({
       dim: false,
       focusIds: stop.focusIds || [],
@@ -350,8 +500,7 @@
       segmentId: ''
     });
     if (CX.explain) CX.explain.reveal(stop.id);
-    if (!isPortrait()) CX.popover.open(stop, true);
-    else CX.popover.close(true);
+    CX.popover.open(stop, true);
     showRouteBar();
   }
 
@@ -502,7 +651,25 @@
     }
     if (action === 'toggle-menu') {
       var panel = CX.byId('menu-panel');
-      if (panel) panel.hidden = !panel.hidden;
+      if (panel) {
+        panel.hidden = !panel.hidden;
+        if (CX.scroll.holdAuto) CX.scroll.holdAuto('menu', !panel.hidden);
+      }
+      return;
+    }
+    if (action === 'toggle-auto') {
+      CX.scroll.setAuto(!CX.scroll.autoOn());
+      syncChrome();
+      return;
+    }
+    if (action === 'cycle-speed') {
+      CX.scroll.cycleSpeed();
+      syncChrome();
+      return;
+    }
+    if (action === 'toggle-dots') {
+      CX.scroll.showDots(!CX.scroll.dotsOn());
+      syncChrome();
       return;
     }
     if (action === 'open-marker') {
@@ -512,10 +679,6 @@
     }
     if (action === 'close-popover') {
       if (CX.popover) CX.popover.close();
-      return;
-    }
-    if (action === 'play-stop') {
-      CX.guide.play(id || (CX.byId('btn-audio') && CX.byId('btn-audio').getAttribute('data-id')));
       return;
     }
     if (action === 'back') {
@@ -621,8 +784,6 @@
       CX.content = all[0];
       CX.hotspots = all[1];
       CX.manifest = all[2];
-      var hint = CX.byId('orient-hint');
-      if (hint && CX.content.meta) hint.textContent = CX.content.meta.portraitHint || hint.textContent;
       var note = CX.byId('open-note');
       if (note && CX.content.meta) note.textContent = CX.content.meta.exhibition || '';
       var lead = CX.byId('quick-lead');
@@ -635,6 +796,7 @@
       CX.scroll.init();
       CX.guide.init();
       CX.quiz.init();
+      syncChrome();
       updateSeals();
       booted = true;
       startUnroll();

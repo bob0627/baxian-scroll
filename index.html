@@ -10,7 +10,6 @@
 </head>
 <body>
   <div id="app">
-    <p id="orient-hint" class="orient-hint">横屏观看效果更好</p>
     <p id="load-fail" class="load-fail" hidden></p>
 
     <section id="screen-open" class="screen" data-screen="open">
@@ -49,20 +48,11 @@
         <div id="labels" class="labels"></div>
         <div id="markers" class="markers"></div>
         <p id="tap-note" class="tap-note" hidden></p>
-        <button type="button" id="menu-btn" class="menu-btn" data-action="toggle-menu">目录</button>
-        <div id="popover" class="popover" hidden>
-          <p id="popover-title" class="popover-title"></p>
-          <div class="popover-body">
-            <p id="popover-text"></p>
-          </div>
-          <div class="popover-actions">
-            <button type="button" id="btn-audio" data-action="play-stop">播放</button>
-            <button type="button" data-action="close-popover">关闭</button>
-          </div>
-        </div>
-        <div id="task-float" class="task-float" hidden>
-          <p id="task-prompt"></p>
-          <button type="button" data-action="skip-task">跳过</button>
+        <div id="viewer-top" class="viewer-top">
+          <button type="button" id="menu-btn" data-action="toggle-menu">目录</button>
+          <button type="button" id="btn-auto" class="is-on" data-action="toggle-auto">自动</button>
+          <button type="button" id="btn-speed" data-action="cycle-speed">慢</button>
+          <button type="button" id="btn-dots" class="is-on" data-action="toggle-dots">点</button>
         </div>
         <div id="route-bar" class="route-bar" hidden>
           <button type="button" data-action="route-prev">上一处</button>
@@ -70,23 +60,41 @@
           <button type="button" data-action="route-next">下一处</button>
           <button type="button" data-action="route-clear">自由看</button>
         </div>
-      </div>
-      <div id="explain" class="explain">
-        <div id="explain-list"></div>
-        <p id="draft-note" class="draft-note"></p>
+        <div id="ink-bloom" class="ink-bloom" hidden></div>
+        <div id="popover" class="popover" hidden>
+          <div class="popover-sheet">
+            <div class="popover-head">
+              <p id="popover-title" class="popover-title"></p>
+              <div class="popover-actions">
+                <button type="button" data-action="close-popover">关闭</button>
+              </div>
+            </div>
+            <div class="popover-scroll">
+              <div id="popover-text" class="popover-body"></div>
+              <div id="popover-fade" class="popover-fade"></div>
+            </div>
+          </div>
+          <div class="popover-roller" aria-hidden="true"></div>
+        </div>
+        <div id="task-float" class="task-float" hidden>
+          <p id="task-prompt"></p>
+          <button type="button" data-action="skip-task">跳过</button>
+        </div>
+        <div id="scrub" class="scrub">
+          <div id="minimap" class="minimap">
+            <img id="minimap-img" alt="">
+            <div id="minimap-bands"></div>
+            <div id="minimap-vp"></div>
+          </div>
+        </div>
       </div>
       <div id="menu-panel" class="menu-panel" hidden>
         <div class="menu-head">
           <p>目录</p>
           <button type="button" data-action="toggle-menu">关闭</button>
         </div>
-        <p class="menu-note">选一条路线，只看这一路的「讲」，并逐段移过去。不选则自由滑动，四种颜色都在。</p>
+        <p class="menu-note">选一条路线，画面移到那一处并打开说明。不选则自由看，四种颜色的点都在。</p>
         <div id="route-buttons" class="route-buttons"></div>
-        <div id="minimap" class="minimap">
-          <img id="minimap-img" alt="">
-          <div id="minimap-bands"></div>
-          <div id="minimap-vp"></div>
-        </div>
         <p id="seal-progress" class="seal-progress"></p>
         <div id="seal-dots" class="seal-dots"></div>
         <div class="menu-actions">
@@ -159,7 +167,6 @@
   <script src="data/manifest.js"></script>
   <script src="js/util.js"></script>
   <script src="js/save.js"></script>
-  <script src="js/audio.js"></script>
   <script src="js/scroll.js"></script>
   <script src="js/guide.js"></script>
   <script src="js/quiz.js"></script>

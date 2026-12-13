@@ -19,6 +19,16 @@
   var guideVisual = { dim: false, focusIds: [], labels: false, segmentId: null };
   var labelNodes = {};
   var built = false;
+  var autoMode = true;
+  var autoRate = 14;
+  var autoHold = 0;
+  var autoLast = 0;
+  var autoStarted = false;
+  var animating = false;
+  var inertia = null;
+  var scrubbing = false;
+  var dotsVisible = true;
+  var vel = { x: 0, y: 0, t: 0 };
 
   function limits() {
     var sh = stage.clientHeight || 1;
@@ -82,11 +92,13 @@
 
   function cancelAnim() {
     animToken += 1;
+    animating = false;
   }
 
   function animateTo(target, ms) {
     cancelAnim();
     var token = animToken;
+    animating = true;
     var start = { k: camera.k, tx: camera.tx, ty: camera.ty };
     var goal = clampTarget(target);
     var dur = CX.reducedMotion() ? 1 : (ms || 780);
@@ -100,6 +112,7 @@
       camera.ty = start.ty + (goal.ty - start.ty) * e;
       apply();
       if (p < 1) global.requestAnimationFrame(frame);
+      else animating = false;
     }
     global.requestAnimationFrame(frame);
   }
@@ -149,7 +162,7 @@
   }
 
   function paintingEdgeX() {
-    return (colophonW + imageW * 0.685) / worldW;
+    return (colophonW + imageW * 0.672) / worldW;
   }
 
   function fitHeight(keepCenter) {
@@ -607,13 +620,18 @@
   }
 
   function onPointerDown(e) {
-    if (e.target && e.target.closest && e.target.closest('button, a, input, .popover, .task-float, .route-bar, .menu-panel')) return;
+    if (e.target && e.target.closest && e.target.closest('button, a, input, .popover, .task-float, .route-bar, .menu-panel, .scrub, .viewer-top')) return;
     if (stage.setPointerCapture) {
       try { stage.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
     }
     pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
     cancelAnim();
+    inertia = null;
+    holdAuto('drag', true);
     moved = 0;
+    vel.x = 0;
+    vel.y = 0;
+    vel.t = CX.now();
     if (pointerCount() === 2) {
       pinch = { dist: pointerSpan(), k: camera.k };
       drag = null;
@@ -655,6 +673,13 @@
       return;
     }
     if (!drag) return;
+    var now = CX.now();
+    var dtv = now - vel.t;
+    if (dtv > 0 && dtv < 80) {
+      vel.x = (e.clientX - prev.x) / dtv;
+      vel.y = (e.clientY - prev.y) / dtv;
+    }
+    vel.t = now;
     var dx = e.clientX - drag.x;
     var dy = e.clientY - drag.y;
     drag.moved = Math.abs(dx) + Math.abs(dy);
@@ -672,7 +697,13 @@
     var wasPinch = !!pinch && moved > 10;
     delete pointers[e.pointerId];
     if (pointerCount() < 2) pinch = null;
-    if (pointerCount() === 0) drag = null;
+    if (pointerCount() === 0) {
+      drag = null;
+      holdAuto('drag', false);
+      if (wasDrag && !wasPinch) {
+        inertia = { x: vel.x, y: vel.y };
+      }
+    }
     if (!wasDrag && !wasPinch && pointerCount() === 0) {
       var nrm = normFromClient(e.clientX, e.clientY);
       CX.emit('tap', {
@@ -692,13 +723,42 @@
     zoomAt(e.clientX, e.clientY, factor);
   }
 
-  function onMinimapPointer(e) {
-    if (e.button && e.button !== 0) return;
+  function scrubAt(clientX) {
+    if (!minimap || !stage) return;
     var rect = minimap.getBoundingClientRect();
-    var nx = CX.clamp((e.clientX - rect.left) / rect.width, 0, 1);
-    var sw = stage.clientWidth;
+    var nx = CX.clamp((clientX - rect.left) / Math.max(1, rect.width), 0, 1);
+    var sw = stage.clientWidth || 1;
     var k = camera.k;
-    animateTo({ k: k, tx: sw / 2 - nx * worldW * k, ty: camera.ty }, 520);
+    cancelAnim();
+    inertia = null;
+    var t = clampTarget({ k: k, tx: sw / 2 - nx * worldW * k, ty: camera.ty });
+    camera.k = t.k;
+    camera.tx = t.tx;
+    camera.ty = t.ty;
+    apply();
+  }
+
+  function onMinimapDown(e) {
+    if (e.button && e.button !== 0) return;
+    scrubbing = true;
+    if (minimap.setPointerCapture) {
+      try { minimap.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+    }
+    scrubAt(e.clientX);
+    e.preventDefault();
+    e.stopPropagation();
+  }
+
+  function onMinimapMove(e) {
+    if (!scrubbing) return;
+    scrubAt(e.clientX);
+    e.preventDefault();
+  }
+
+  function onMinimapUp(e) {
+    if (!scrubbing) return;
+    scrubbing = false;
+    scrubAt(e.clientX);
   }
 
   function layoutFreeSpace() {
@@ -726,7 +786,7 @@
       btn.setAttribute('data-route', stop.route || '');
       btn.setAttribute('data-x', String(at.x));
       btn.setAttribute('data-y', String(at.y));
-      btn.textContent = '讲';
+      btn.setAttribute('aria-label', stop.title || '讲解');
       host.appendChild(btn);
     }
   }
@@ -746,6 +806,8 @@
       var nx = parseFloat(btn.getAttribute('data-x'));
       var ny = parseFloat(btn.getAttribute('data-y'));
       var pt = stagePoint(nx, ny);
+      if (pt.y < 64) pt.y = 64;
+      if (pt.y > sh - 58) pt.y = sh - 58;
       btn.style.left = pt.x + 'px';
       btn.style.top = pt.y + 'px';
       var inside = pt.x > 16 && pt.x < sw - 16 && pt.y > 16 && pt.y < sh - 16;
@@ -808,6 +870,63 @@
 
   var seenStage = false;
 
+  function holdAuto(name, on) {
+    var bit = 8;
+    if (name === 'card') bit = 1;
+    else if (name === 'drag') bit = 2;
+    else if (name === 'menu') bit = 4;
+    if (on) autoHold = autoHold | bit;
+    else autoHold = autoHold & ~bit;
+  }
+
+  function nudgeBeside(stop, aimX, aimY) {
+    if (!stop || !stage) return;
+    var norm = stopNorm(stop);
+    var lim = limits();
+    var k = Math.min(lim.max, lim.fitH * 1.12);
+    animateTo({
+      k: k,
+      tx: aimX - norm.x * worldW * k,
+      ty: aimY - norm.y * worldH * k
+    }, 620);
+  }
+
+  function startAuto() {
+    if (autoStarted) return;
+    autoStarted = true;
+    autoLast = CX.now();
+    function frame(now) {
+      var dt = Math.min(48, Math.max(0, now - autoLast));
+      autoLast = now;
+      var viewer = CX.byId('screen-viewer');
+      var visible = viewer && !viewer.hidden && stage && stage.clientWidth > 40;
+      if (inertia && visible) {
+        inertia.x *= Math.pow(0.9, dt / 16);
+        inertia.y *= Math.pow(0.9, dt / 16);
+        var coast = clampTarget({
+          k: camera.k,
+          tx: camera.tx + inertia.x * dt,
+          ty: camera.ty + inertia.y * dt
+        });
+        camera.k = coast.k;
+        camera.tx = coast.tx;
+        camera.ty = coast.ty;
+        apply();
+        if (Math.abs(inertia.x) < 0.012 && Math.abs(inertia.y) < 0.012) inertia = null;
+      } else if (visible && autoMode && !autoHold && !drag && !pinch && !animating && !scrubbing) {
+        var px = autoRate * dt / 1000;
+        var next = clampTarget({ k: camera.k, tx: camera.tx + px, ty: camera.ty });
+        if (Math.abs(next.tx - camera.tx) > 0.04) {
+          camera.tx = next.tx;
+          camera.ty = next.ty;
+          apply();
+        }
+      }
+      global.requestAnimationFrame(frame);
+    }
+    global.requestAnimationFrame(frame);
+  }
+
   function resize() {
     if (!built) return;
     layoutFreeSpace();
@@ -841,12 +960,20 @@
       stage.addEventListener('pointercancel', onPointerUp);
       stage.addEventListener('wheel', onWheel, { passive: false });
       stage.addEventListener('touchmove', function (e) {
+        if (e.target && e.target.closest && e.target.closest('.popover, .menu-panel, .beat')) return;
         e.preventDefault();
       }, { passive: false });
-      if (minimap) minimap.addEventListener('pointerdown', onMinimapPointer);
+      if (minimap) {
+        minimap.addEventListener('pointerdown', onMinimapDown);
+        minimap.addEventListener('pointermove', onMinimapMove);
+        minimap.addEventListener('pointerup', onMinimapUp);
+        minimap.addEventListener('pointercancel', onMinimapUp);
+      }
       built = true;
+      if (CX.reducedMotion()) autoMode = false;
       showRightEdge();
       layoutFreeSpace();
+      startAuto();
     },
     resize: resize,
     frameNorm: frameNorm,
@@ -872,6 +999,27 @@
     stagePoint: function (nx, ny) { return stagePoint(nx, ny); },
     panTo: function (nx, animate, zoom) { panTo(nx, animate, zoom); },
     stopNorm: function (stop) { return stopNorm(stop); },
+    holdAuto: holdAuto,
+    nudgeBeside: nudgeBeside,
+    autoOn: function () { return autoMode; },
+    setAuto: function (on) {
+      autoMode = !!on;
+      if (CX.reducedMotion()) autoMode = false;
+      return autoMode;
+    },
+    cycleSpeed: function () {
+      autoRate = autoRate > 20 ? 14 : 36;
+      return autoRate > 20 ? '中' : '慢';
+    },
+    speedLabel: function () { return autoRate > 20 ? '中' : '慢'; },
+    dotsOn: function () { return dotsVisible; },
+    showDots: function (on) {
+      dotsVisible = !!on;
+      var host = CX.byId('markers');
+      if (host) host.classList.toggle('is-hidden', !dotsVisible);
+      return dotsVisible;
+    },
+    cameraX: function () { return camera.tx; },
     imageWidth: function () { return imageW; },
     placeSeal: function (hotspot, text, animate) {
       var host = CX.byId('seals');
