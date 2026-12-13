@@ -69,6 +69,7 @@
     updateViewport();
     updateLabels();
     updateMarkers();
+    if (tour.targets.length) paintTourDots();
     chooseLevel();
     CX.emit('camera', cameraSnapshot());
   }
@@ -449,111 +450,214 @@
 
   function spotShapes(stop) {
     var out = [];
-    if (!stop || stop.zone !== 'paint' || stop.zoom === 'whole') return out;
-    var ids = stop.focusIds || [];
-    for (var i = 0; i < ids.length; i++) {
-      var h = CX.hotspotById(ids[i]);
-      if (!h) continue;
-      if (h.shape === 'ellipse') {
-        var top = Math.max(0.03, h.cy - h.ry * 1.3);
-        var bot = Math.min(0.94, h.cy + h.ry * 1.45);
-        out.push({ e: true, cx: h.cx, cy: (top + bot) / 2, rx: h.rx * 1.45, ry: (bot - top) / 2 });
-      } else if (h.points) {
-        var c = CX.hotspotCenter(h);
-        var pts = [];
-        for (var p = 0; p < h.points.length; p++) {
-          pts.push([c.x + (h.points[p][0] - c.x) * 1.3, c.y + (h.points[p][1] - c.y) * 1.3]);
-        }
-        out.push({ e: false, pts: pts });
-      }
+    if (!stop || stop.zone !== 'paint') return out;
+    if (stop._tourSpot && typeof stop._tourSpot.cx === 'number') {
+      out.push({ e: true, cx: stop._tourSpot.cx, cy: stop._tourSpot.cy, rx: stop._tourSpot.rx || 0.03, ry: stop._tourSpot.ry || 0.3 });
+      return out;
     }
-    if (stop.dot && typeof stop.dot.x === 'number') {
-      out.push({ e: true, cx: stop.dot.x, cy: 0.48, rx: 0.016, ry: 0.44 });
+    if (stop.spot && typeof stop.spot.cx === 'number') {
+      out.push({ e: true, cx: stop.spot.cx, cy: stop.spot.cy, rx: stop.spot.rx || 0.04, ry: stop.spot.ry || 0.36 });
+    }
+    if (!out.length && stop.focus && typeof stop.focus.w === 'number' && stop.zoom !== 'whole') {
+      out.push({ e: true, cx: stop.focus.cx, cy: stop.focus.cy, rx: Math.max(0.02, stop.focus.w * 0.55), ry: Math.max(0.16, stop.focus.h * 0.55) });
+    }
+    if (!out.length && stop.dot && typeof stop.dot.x === 'number') {
+      out.push({ e: true, cx: stop.dot.x, cy: typeof stop.dot.y === 'number' ? stop.dot.y : 0.45, rx: 0.028, ry: 0.34 });
     }
     return out;
   }
 
+  function ensureSpotCanvas() {
+    var host = CX.byId('painting');
+    var cv = CX.byId('spot-canvas');
+    if (!host) return null;
+    if (!cv) {
+      cv = document.createElement('canvas');
+      cv.id = 'spot-canvas';
+      cv.className = 'spot-canvas';
+      cv.setAttribute('aria-hidden', 'true');
+      host.appendChild(cv);
+    }
+    return cv;
+  }
+
   function spotlight(stop) {
     var svg = CX.byId('spot');
-    if (!svg) return;
+    if (svg) { svg.classList.remove('is-on'); while (svg.firstChild) svg.removeChild(svg.firstChild); }
     global.clearTimeout(spotTimer);
+    setWind(stop);
+    var cv = ensureSpotCanvas();
+    if (!cv) return;
     var shapes = spotShapes(stop);
     if (!shapes.length) {
-      svg.classList.remove('is-on');
-      if (spotOn) {
-        spotOn = false;
-        renderOverlay();
-      }
+      cv.classList.remove('is-on');
+      cv.style.opacity = '0';
+      if (spotOn) { spotOn = false; renderOverlay(); }
       spotTimer = global.setTimeout(function () {
-        if (!svg.classList.contains('is-on')) while (svg.firstChild) svg.removeChild(svg.firstChild);
-      }, 360);
+        if (!cv.classList.contains('is-on')) {
+          var ctx0 = cv.getContext('2d');
+          if (ctx0) ctx0.clearRect(0, 0, cv.width, cv.height);
+        }
+      }, 280);
       return;
     }
-    while (svg.firstChild) svg.removeChild(svg.firstChild);
-    svg.setAttribute('viewBox', '0 0 ' + sourceW + ' ' + sourceH);
-    svg.setAttribute('preserveAspectRatio', 'none');
-    var defs = svgEl('defs');
-    var filter = svgEl('filter');
-    filter.setAttribute('id', 'spot-feather');
-    filter.setAttribute('filterUnits', 'userSpaceOnUse');
-    filter.setAttribute('x', String(-sourceW * 0.05));
-    filter.setAttribute('y', String(-sourceH * 0.5));
-    filter.setAttribute('width', String(sourceW * 1.1));
-    filter.setAttribute('height', String(sourceH * 2));
-    var blur = svgEl('feGaussianBlur');
-    blur.setAttribute('stdDeviation', String(Math.round(sourceH * 0.035)));
-    filter.appendChild(blur);
-    defs.appendChild(filter);
-    var mask = svgEl('mask');
-    mask.setAttribute('id', 'spot-mask');
-    mask.setAttribute('maskUnits', 'userSpaceOnUse');
-    mask.setAttribute('x', '0');
-    mask.setAttribute('y', '0');
-    mask.setAttribute('width', String(sourceW));
-    mask.setAttribute('height', String(sourceH));
-    var base = svgEl('rect');
-    base.setAttribute('x', '0');
-    base.setAttribute('y', '0');
-    base.setAttribute('width', String(sourceW));
-    base.setAttribute('height', String(sourceH));
-    base.setAttribute('fill', '#fff');
-    mask.appendChild(base);
-    var holes = svgEl('g');
-    holes.setAttribute('filter', 'url(#spot-feather)');
+    var w = Math.max(2, Math.round(sourceW / 8));
+    var h = Math.max(2, Math.round(sourceH / 8));
+    if (cv.width !== w) cv.width = w;
+    if (cv.height !== h) cv.height = h;
+    var ctx = cv.getContext('2d');
+    if (!ctx) return;
+    ctx.clearRect(0, 0, w, h);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = 'rgba(28, 18, 8, 0.30)';
+    ctx.fillRect(0, 0, w, h);
+    ctx.globalCompositeOperation = 'destination-out';
     for (var i = 0; i < shapes.length; i++) {
       var s = shapes[i];
-      var node;
-      if (s.e) {
-        node = svgEl('ellipse');
-        node.setAttribute('cx', String(s.cx * sourceW));
-        node.setAttribute('cy', String(s.cy * sourceH));
-        node.setAttribute('rx', String(s.rx * sourceW));
-        node.setAttribute('ry', String(s.ry * sourceH));
-      } else {
-        node = svgEl('polygon');
-        var list = [];
-        for (var p = 0; p < s.pts.length; p++) list.push((s.pts[p][0] * sourceW).toFixed(1) + ',' + (s.pts[p][1] * sourceH).toFixed(1));
-        node.setAttribute('points', list.join(' '));
-      }
-      node.setAttribute('fill', '#000');
-      holes.appendChild(node);
+      var cx = s.cx * w;
+      var cy = s.cy * h;
+      var rx = Math.max(4, (s.rx || 0.03) * w * 1.15);
+      var ry = Math.max(6, (s.ry || 0.3) * h * 1.15);
+      var rMax = Math.max(rx, ry);
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(rx / rMax, ry / rMax);
+      var g = ctx.createRadialGradient(0, 0, 0, 0, 0, rMax);
+      g.addColorStop(0, 'rgba(0,0,0,1)');
+      g.addColorStop(0.42, 'rgba(0,0,0,0.92)');
+      g.addColorStop(0.72, 'rgba(0,0,0,0.45)');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(0, 0, rMax, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
     }
-    mask.appendChild(holes);
-    defs.appendChild(mask);
-    svg.appendChild(defs);
-    var shade = svgEl('rect');
-    shade.setAttribute('x', '0');
-    shade.setAttribute('y', '0');
-    shade.setAttribute('width', String(sourceW));
-    shade.setAttribute('height', String(sourceH));
-    shade.setAttribute('fill', 'rgb(28, 18, 8)');
-    shade.setAttribute('fill-opacity', '0.28');
-    shade.setAttribute('mask', 'url(#spot-mask)');
-    svg.appendChild(shade);
-    void svg.getBoundingClientRect();
-    svg.classList.add('is-on');
+    ctx.globalCompositeOperation = 'source-over';
+    cv.classList.add('is-on');
+    cv.style.opacity = '1';
     spotOn = true;
     renderOverlay();
+  }
+
+  function setWind(stop) {
+    var veil = CX.byId('wind-veil');
+    if (!veil) return;
+    var on = !!(stop && stop.effect === 'wind' && stop.zone === 'paint');
+    if (!on) { veil.classList.remove('is-on'); veil.hidden = true; return; }
+    var fr = stop.focus || { cx: (stop.dot && stop.dot.x) || 0.34, cy: 0.55, w: 0.08, h: 0.5 };
+    var left = Math.max(0, (fr.cx - fr.w * 0.7) * 100);
+    var top = Math.max(0, (fr.cy - fr.h * 0.7) * 100);
+    var width = Math.min(100 - left, fr.w * 140);
+    var height = Math.min(100 - top, fr.h * 140);
+    veil.style.left = left + '%';
+    veil.style.top = top + '%';
+    veil.style.width = width + '%';
+    veil.style.height = height + '%';
+    veil.hidden = false;
+    veil.classList.add('is-on');
+  }
+
+  var tour = { stop: null, targets: [], index: 0, timer: 0, cycling: false, loopsLeft: 0, layout: null };
+
+  function clearTourDots() {
+    var host = CX.byId('tour-dots');
+    if (host) host.innerHTML = '';
+  }
+
+  function stopTour(keepDots) {
+    if (tour.timer) { global.clearTimeout(tour.timer); tour.timer = 0; }
+    tour.cycling = false;
+    tour.loopsLeft = 0;
+    if (!keepDots) {
+      tour.stop = null; tour.targets = []; tour.index = 0; tour.layout = null;
+      clearTourDots();
+      if (CX.emit) CX.emit('tour-aim', null);
+    }
+  }
+
+  function tourNeed(stop) {
+    if (!stop || !stop.tour || !stop.tour.length) return false;
+    var sw = stage.clientWidth || 1;
+    var sh = stage.clientHeight || 1;
+    if (sh < sw) {
+      var lim = limits();
+      var k = lim.fitH;
+      var xs = [];
+      for (var i = 0; i < stop.tour.length; i++) xs.push(stop.tour[i].x);
+      var span = Math.max.apply(null, xs) - Math.min.apply(null, xs);
+      var vis = (sw / k) / imageW;
+      return span > vis * 0.82;
+    }
+    return true;
+  }
+
+  function paintTourDots() {
+    var host = CX.byId('tour-dots');
+    if (!host || !tour.targets.length) return;
+    host.innerHTML = '';
+    for (var i = 0; i < tour.targets.length; i++) {
+      var t = tour.targets[i];
+      var nx = (colophonW + t.x * imageW) / worldW;
+      var ny = t.y;
+      var pt = stagePoint(nx, ny);
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'tour-dot' + (i === tour.index ? ' is-active' : '');
+      btn.setAttribute('data-tour-index', String(i));
+      btn.setAttribute('aria-label', t.label || ('目标' + (i + 1)));
+      btn.textContent = t.label || String(i + 1);
+      btn.style.left = pt.x + 'px';
+      btn.style.top = pt.y + 'px';
+      host.appendChild(btn);
+    }
+  }
+
+  function aimTourTarget(i, animate) {
+    if (!tour.stop || !tour.targets.length) return;
+    if (i < 0) i = 0;
+    if (i >= tour.targets.length) i = tour.targets.length - 1;
+    tour.index = i;
+    var t = tour.targets[i];
+    var layout = tour.layout || {};
+    var proxy = {
+      zone: 'paint', zoom: 'fit',
+      dot: { x: t.x, y: t.y },
+      focus: { cx: t.x, cy: t.y, w: 0.045, h: 0.7 },
+      spot: t.spot || { cx: t.x, cy: t.y, rx: 0.025, ry: 0.3 },
+      _tourSpot: t.spot || { cx: t.x, cy: t.y, rx: 0.025, ry: 0.3 }
+    };
+    frameStop(proxy, layout, !!animate);
+    spotlight(proxy);
+    paintTourDots();
+    if (CX.emit) CX.emit('tour-aim', { x: t.x, y: t.y, label: t.label, index: i, stopId: tour.stop.id });
+  }
+
+  function startTour(stop, layout) {
+    stopTour(false);
+    if (!tourNeed(stop)) {
+      frameStop(stop, layout, true);
+      spotlight(stop);
+      return false;
+    }
+    tour.stop = stop;
+    tour.targets = stop.tour.slice();
+    tour.index = 0;
+    tour.layout = layout || null;
+    tour.cycling = true;
+    tour.loopsLeft = 0;
+    aimTourTarget(0, true);
+    tour.timer = global.setTimeout(function step() {
+      if (!tour.cycling) return;
+      if (tour.index < tour.targets.length - 1) {
+        aimTourTarget(tour.index + 1, true);
+        tour.timer = global.setTimeout(step, 2500);
+      } else {
+        tour.cycling = false;
+        aimTourTarget(0, true);
+      }
+    }, 2500);
+    return true;
   }
 
   function renderOverlay() {
@@ -733,6 +837,12 @@
   }
 
   function onPointerDown(e) {
+    if (e.target && e.target.closest && e.target.closest('.tour-dot')) return;
+    if (tour.cycling) {
+      tour.cycling = false;
+      if (tour.timer) { global.clearTimeout(tour.timer); tour.timer = 0; }
+    }
+
     if (e.target && e.target.closest && e.target.closest('button, a, input, .popover, .task-float, .route-bar, .menu-panel, .scrub, .viewer-top')) return;
     if (stage.setPointerCapture) {
       try { stage.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
@@ -974,6 +1084,123 @@
     }
   }
 
+  function focusRectOf(stop) {
+    if (!stop) return { cx: 0.5, cy: 0.5, w: 0.08, h: 0.7 };
+    if (stop.focus && typeof stop.focus.w === 'number') {
+      return { cx: stop.focus.cx, cy: stop.focus.cy, w: Math.max(0.02, stop.focus.w), h: Math.max(0.08, stop.focus.h) };
+    }
+    if (stop.dot && typeof stop.dot.x === 'number') {
+      return { cx: stop.dot.x, cy: typeof stop.dot.y === 'number' ? stop.dot.y : 0.45, w: 0.05, h: 0.55 };
+    }
+    return { cx: 0.5, cy: 0.5, w: 0.1, h: 0.7 };
+  }
+
+  function fillHeightK(viewH) {
+    var lim = limits();
+    var fill = (viewH > 40 ? viewH : (stage.clientHeight || 1)) / worldH;
+    return Math.max(fill, lim.fitH);
+  }
+
+  function frameStop(stop, layout, animate) {
+    if (!stop || !stage) return;
+    layout = layout || {};
+    if (animate === undefined) animate = true;
+    var lim = limits();
+    var sw = stage.clientWidth || 1;
+    var sh = stage.clientHeight || 1;
+    var portrait = sh >= sw;
+    var topClear = layout.topClear != null ? layout.topClear : 44;
+    var botClear = layout.botClear != null ? layout.botClear : 44;
+    var viewTop = topClear;
+    var viewBot = sh - botClear;
+    if (layout.cardBelow && layout.cardTop != null) viewBot = Math.min(viewBot, layout.cardTop);
+    if (layout.cardAbove && layout.cardBottom != null) viewTop = Math.max(viewTop, layout.cardBottom);
+    var viewH = Math.max(96, viewBot - viewTop);
+    var viewMidX = sw / 2;
+    var fr = focusRectOf(stop);
+    var fcx = colophonW + fr.cx * imageW;
+    var fcy = fr.cy * worldH;
+    var zoom = stop.zoom || '';
+    var floor = fillHeightK(viewH);
+    var k;
+    if (zoom === 'close') {
+      var viewW = sw * (portrait ? 0.92 : 0.9);
+      var kFit = Math.min(viewW / (Math.max(0.02, fr.w) * imageW * 1.12), viewH / (Math.max(0.08, fr.h) * worldH * 1.12));
+      k = Math.max(kFit, lim.fitH * 2.4, floor);
+      k = Math.min(k, lim.max * 0.92, lim.fitH * 4.0);
+    } else {
+      k = floor;
+    }
+    k = CX.clamp(k, floor, lim.max);
+    var ty;
+    if (k <= lim.fitH * 1.001) {
+      ty = (sh - worldH * k) / 2;
+    } else {
+      var viewMidY = (viewTop + viewBot) / 2;
+      ty = viewMidY - fcy * k;
+    }
+    var target = clampTarget({ k: k, tx: viewMidX - fcx * k, ty: ty });
+    if (layout.land && (layout.cardSideLeft || layout.cardSideRight)) {
+      var freeL = layout.cardSideLeft && layout.cardRight != null ? layout.cardRight + 12 : 12;
+      var freeR = layout.cardSideRight && layout.cardLeft != null ? layout.cardLeft - 12 : sw - 12;
+      var freeMid = (freeL + freeR) / 2;
+      var anchorX = fcx;
+      if (stop.keep && stop.keep.length === 2) {
+        var kx0 = colophonW + stop.keep[0] * imageW;
+        var kx1 = colophonW + stop.keep[1] * imageW;
+        anchorX = (kx0 + kx1) / 2;
+      }
+      target.tx = freeMid - anchorX * target.k;
+      target = clampTarget(target);
+    } else if (stop.dot && typeof stop.dot.x === 'number') {
+      var dx = colophonW + stop.dot.x * imageW;
+      var sx = target.tx + dx * target.k;
+      var mx = Math.max(36, sw * 0.12);
+      if (sx < mx) target.tx += (mx - sx);
+      if (sx > sw - mx) target.tx -= (sx - (sw - mx));
+      target = clampTarget(target);
+    }
+    // Keep focus band above a bottom card when possible, without creating blank in the view slot.
+    if (layout.cardBelow && layout.cardTop != null && stop.focus && typeof stop.focus.h === 'number') {
+      var focusBotY = (fr.cy + fr.h * 0.5) * worldH * target.k + target.ty;
+      var limitBot = layout.cardTop - 12;
+      if (focusBotY > limitBot) {
+        target.ty -= (focusBotY - limitBot);
+        // still cover [topClear, cardTop]
+        var paintBot = target.ty + worldH * target.k;
+        if (paintBot < layout.cardTop) target.ty += (layout.cardTop - paintBot);
+        if (target.ty > viewTop) target.ty = viewTop;
+        target = clampTarget(target);
+      }
+    }
+    if (animate) animateTo(target, 760);
+    else {
+      cancelAnim();
+      camera.k = target.k; camera.tx = target.tx; camera.ty = target.ty;
+      apply();
+    }
+  }
+
+  function nudgeBeside(stop, aimX, aimY, layout) {
+    if (!stop || !stage) return;
+    if (stop.zone === 'paint') {
+      if (stop.tour && stop.tour.length && tourNeed(stop)) {
+        startTour(stop, layout || null);
+      } else {
+        stopTour(false);
+        frameStop(stop, layout || null, true);
+      }
+      return;
+    }
+    var norm = markerNorm(stop);
+    var lim = limits();
+    var k = lim.fitH;
+    var sw0 = stage.clientWidth || 1;
+    var portrait0 = (stage.clientHeight || 1) >= sw0;
+    if (portrait0) aimX = sw0 / 2 + (norm.x - stop.wx) * worldW * k;
+    animateTo({ k: k, tx: aimX - norm.x * worldW * k, ty: aimY - norm.y * worldH * k }, 620);
+  }
+
   function fitNow(keepCenter) {
     var snap = cameraSnapshot();
     var lim = limits();
@@ -1012,23 +1239,6 @@
     return pt;
   }
 
-  function nudgeBeside(stop, aimX, aimY) {
-    if (!stop || !stage) return;
-    var norm = markerNorm(stop);
-    var lim = limits();
-    var k = Math.min(lim.max, lim.fitH * 1.12);
-    if (stop.zone !== 'paint' && typeof stop.wx === 'number') {
-      k = lim.fitH;
-      var sw0 = stage.clientWidth || 1;
-      var portrait0 = (stage.clientHeight || 1) >= sw0;
-      if (portrait0) aimX = sw0 / 2 + (norm.x - stop.wx) * worldW * k;
-    }
-    animateTo({
-      k: k,
-      tx: aimX - norm.x * worldW * k,
-      ty: aimY - norm.y * worldH * k
-    }, 620);
-  }
 
   function startAuto() {
     if (autoStarted) return;
@@ -1093,6 +1303,22 @@
       buildMarkers();
       ensureLabels();
       renderOverlay();
+      var tourHost = CX.byId('tour-dots');
+      if (tourHost && !tourHost._bound) {
+        tourHost._bound = true;
+        tourHost.addEventListener('click', function (ev) {
+          var btn = ev.target && ev.target.closest ? ev.target.closest('.tour-dot') : null;
+          if (!btn) return;
+          ev.preventDefault();
+          ev.stopPropagation();
+          var ix = parseInt(btn.getAttribute('data-tour-index'), 10);
+          if (isNaN(ix)) return;
+          tour.cycling = false;
+          if (tour.timer) { global.clearTimeout(tour.timer); tour.timer = 0; }
+          aimTourTarget(ix, true);
+        });
+      }
+
       stage.addEventListener('pointerdown', onPointerDown);
       stage.addEventListener('pointermove', onPointerMove);
       stage.addEventListener('pointerup', onPointerUp);
@@ -1133,6 +1359,8 @@
     },
     clearGuideVisual: function () {
       guideVisual = { dim: false, focusIds: [], labels: false, segmentId: null };
+      setWind(null);
+      stopTour(false);
       renderOverlay();
     },
     stagePoint: function (nx, ny) { return stagePoint(nx, ny); },
@@ -1140,6 +1368,14 @@
     stopNorm: function (stop) { return stopNorm(stop); },
     holdAuto: holdAuto,
     nudgeBeside: nudgeBeside,
+    frameStop: frameStop,
+    startTour: startTour,
+    stopTour: function () { stopTour(false); },
+    tourAim: function () {
+      if (!tour.targets.length) return null;
+      var t = tour.targets[tour.index];
+      return t ? { x: t.x, y: t.y, label: t.label, index: tour.index } : null;
+    },
     markerPoint: markerPoint,
     spotlight: spotlight,
     isAnimating: function () { return animating; },

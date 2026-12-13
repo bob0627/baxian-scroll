@@ -232,8 +232,12 @@
       if (i < 0 || i >= list.length) return;
       index = i;
       var stop = list[i];
-      var at = CX.scroll.stopNorm(stop);
-      CX.scroll.panTo(at.x, true, stop.zoom || '');
+      if (stop.zone === 'paint' && CX.scroll.frameStop) {
+        CX.scroll.frameStop(stop, { topClear: 44, botClear: 44 });
+      } else {
+        var at = CX.scroll.stopNorm(stop);
+        CX.scroll.panTo(at.x, true, stop.zoom || '');
+      }
       CX.scroll.setGuideVisual({
         dim: false,
         focusIds: stop.focusIds || [],

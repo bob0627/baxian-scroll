@@ -122,10 +122,10 @@
       "segmentId": "band",
       "label": "奏乐仙女",
       "shape": "ellipse",
-      "cx": 0.318,
-      "cy": 0.48,
-      "rx": 0.012,
-      "ry": 0.26,
+      "cx": 0.286,
+      "cy": 0.32,
+      "rx": 0.011,
+      "ry": 0.22,
       "review": "needs-human-review"
     },
     {

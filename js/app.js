@@ -239,6 +239,28 @@
   var fadeBound = false;
 
   function dotPoint(stop, stage) {
+    if (tourAimPt && stop && (!tourAimPt.stopId || tourAimPt.stopId === stop.id)) {
+      var world = CX.scroll;
+      // painting-normalized x/y -> stage via marker-like conversion
+      if (world && world.stagePoint && CX.manifest) {
+        // use temporary markerNorm-like: need colophon; fall through markerPoint override
+      }
+      if (CX.scroll.tourAim) {
+        var ta = CX.scroll.tourAim();
+        if (ta && CX.scroll.markerPoint) {
+          var fake = { zone: 'paint', dot: { x: ta.x, y: ta.y } };
+          var mp2 = CX.scroll.markerPoint(fake);
+          if (mp2) return mp2;
+        }
+      }
+    }
+    if (CX.scroll.tourAim) {
+      var ta2 = CX.scroll.tourAim();
+      if (ta2 && stop && stop.tour && CX.scroll.markerPoint) {
+        var mp3 = CX.scroll.markerPoint({ zone: 'paint', dot: { x: ta2.x, y: ta2.y } });
+        if (mp3) return mp3;
+      }
+    }
     if (CX.scroll.markerPoint) {
       var mp = CX.scroll.markerPoint(stop);
       if (mp) return mp;
@@ -257,7 +279,7 @@
     return y;
   }
 
-  function popLayout(stage) {
+  function popLayout(stage, stop) {
     var sw = stage.clientWidth || 1;
     var sh = stage.clientHeight || 1;
     var portrait = sh >= sw;
@@ -269,38 +291,54 @@
     var room = sh - topClear - botClear - margin * 2;
     var popW;
     var maxH;
+    var cardMode = stop && stop.card ? stop.card : '';
     if (portrait) {
       popW = Math.min(420, sw - margin * 2);
-      maxH = Math.round(sh * 0.30);
+      if (cardMode === 'bottom3') maxH = Math.round(Math.min(sh * 0.22, 120));
+      else maxH = Math.round(sh * 0.30);
     } else {
       popW = Math.min(340, Math.max(220, Math.round(sw * 0.4)));
       maxH = Math.round(sh * 0.66);
+      if (cardMode === 'bottom3') maxH = Math.round(Math.min(sh * 0.55, 160));
     }
     if (maxH > room) maxH = room;
-    if (maxH < 120) maxH = Math.min(120, Math.max(80, room));
+    if (cardMode === 'bottom3') {
+      if (maxH < 96) maxH = Math.min(96, Math.max(72, room));
+    } else if (maxH < 120) {
+      maxH = Math.min(120, Math.max(80, room));
+    }
     return { sw: sw, sh: sh, portrait: portrait, margin: margin, topClear: topClear,
-      botClear: botClear, popW: popW, maxH: maxH };
+      botClear: botClear, popW: popW, maxH: maxH, cardMode: cardMode };
   }
 
   function placePopover(stop) {
     var el = CX.byId('popover');
     var stage = CX.byId('stage');
     if (!el || !stop || !stage || !CX.scroll.stagePoint) return;
-    var L = popLayout(stage);
+    var L = popLayout(stage, stop);
     var pt = dotPoint(stop, stage);
     if (!popSide) {
-      if (L.portrait) {
+      if (L.portrait && (L.cardMode === 'bottom3' || L.cardMode === 'bottom')) {
+        popSide = { portrait: true, below: true, left: pt.x >= L.sw * 0.5 };
+      } else if (L.portrait) {
         popSide = { portrait: true, below: dotNormY(stop) < 0.5, left: pt.x >= L.sw * 0.5 };
       } else {
         popSide = { portrait: false, below: false, left: pt.x >= L.sw * 0.5 };
+        if (stop.landCard === 'right') popSide.left = false;
+        if (stop.landCard === 'left') popSide.left = true;
       }
+    }
+    if (L.portrait && (L.cardMode === 'bottom3' || L.cardMode === 'bottom')) {
+      popSide.below = true;
+      popSide.portrait = true;
     }
     el.style.width = L.popW + 'px';
     el.style.maxHeight = L.maxH + 'px';
     el.style.setProperty('--pop-w', L.popW + 'px');
+    el.classList.toggle('is-compact', L.cardMode === 'bottom3');
     var cardH = el.offsetHeight || L.maxH;
     if (cardH > L.maxH) cardH = L.maxH;
-    if (cardH < 80) cardH = Math.min(L.maxH, 160);
+    if (cardH < 72) cardH = Math.min(L.maxH, 120);
     var top;
     var left;
     if (popSide.portrait) {
@@ -325,7 +363,7 @@
     var stage = CX.byId('stage');
     var el = CX.byId('popover');
     if (!stage || !el || !popSide) return null;
-    var L = popLayout(stage);
+    var L = popLayout(stage, stop);
     var top = parseFloat(el.style.top) || 0;
     var left = parseFloat(el.style.left) || 0;
     var h = el.offsetHeight || L.maxH;
@@ -415,13 +453,22 @@
     else fade.classList.remove('is-on');
   }
 
-  function fillCardText(raw) {
+  function fillCardText(raw, stop) {
     var host = CX.byId('popover-text');
     if (!host) return;
     while (host.firstChild) host.removeChild(host.firstChild);
-    var chunks = String(raw || '').split(/\n\n+/);
     var n = 0;
     var reduce = CX.reducedMotion();
+    if (stop && stop.callout) {
+      var call = document.createElement('p');
+      call.className = 'popover-p popover-callout';
+      call.style.webkitAnimationDelay = reduce ? '0ms' : '520ms';
+      call.style.animationDelay = reduce ? '0ms' : '520ms';
+      call.appendChild(document.createTextNode(stop.callout));
+      host.appendChild(call);
+      n += 1;
+    }
+    var chunks = String(raw || '').split(/\n\n+/);
     for (var i = 0; i < chunks.length; i++) {
       var piece = chunks[i].replace(/^\s+|\s+$/g, '');
       if (!piece) continue;
@@ -476,16 +523,26 @@
       el.hidden = true;
       el.classList.remove('is-opening');
       el.classList.remove('is-closing');
+      el.classList.remove('is-compact');
     }
     if (bloom) bloom.classList.remove('is-on');
     hideLeader();
     markActiveDot('');
     if (CX.scroll.spotlight) CX.scroll.spotlight(null);
+    if (CX.scroll.stopTour) CX.scroll.stopTour();
     if (CX.scroll.holdAuto) CX.scroll.holdAuto('card', false);
     if (!silent && CX.guide && CX.guide.state() === 'off' && CX.scroll.clearGuideVisual) {
       CX.scroll.clearGuideVisual();
     }
   }
+
+
+  var tourAimPt = null;
+  CX.on('tour-aim', function (aim) {
+    tourAimPt = aim;
+    if (!popStop || !CX.popover || !CX.popover.isOpen()) return;
+    placePopover(popStop);
+  });
 
   CX.popover = {
     isOpen: function () {
@@ -518,7 +575,7 @@
       popStop = stop;
       if (!same) popSide = null;
       if (title) title.textContent = stop.title || '';
-      fillCardText(stop.narration || '');
+      fillCardText(stop.narration || '', stop);
       if (CX.scroll.holdAuto) CX.scroll.holdAuto('card', true);
       el.hidden = false;
       el.classList.remove('is-closing');
@@ -540,7 +597,22 @@
         var sw = stage.clientWidth || 1;
         var sh = stage.clientHeight || 1;
         if (!aim) aim = { x: sw * 0.5, y: sh * 0.5 };
-        CX.scroll.nudgeBeside(stop, aim.x, aim.y);
+        var elCard = CX.byId('popover');
+        var L2 = popLayout(stage, stop);
+        var layout = {
+          topClear: L2.topClear,
+          botClear: L2.botClear,
+          cardBelow: !!(popSide && popSide.below),
+          cardAbove: !!(popSide && !popSide.below && L2.portrait),
+          land: !L2.portrait,
+          cardSideLeft: !L2.portrait && !!(popSide && popSide.left),
+          cardSideRight: !L2.portrait && !(popSide && popSide.left),
+          cardLeft: elCard ? (parseFloat(elCard.style.left) || 0) : null,
+          cardRight: elCard ? ((parseFloat(elCard.style.left) || 0) + (elCard.offsetWidth || L2.popW)) : null,
+          cardTop: elCard ? (parseFloat(elCard.style.top) || 0) : null,
+          cardBottom: elCard ? ((parseFloat(elCard.style.top) || 0) + (elCard.offsetHeight || L2.maxH)) : null
+        };
+        CX.scroll.nudgeBeside(stop, aim.x, aim.y, layout);
       }
       if (!fromTour && CX.guide.state() === 'off' && !CX.route.active()) {
         CX.scroll.setGuideVisual({
