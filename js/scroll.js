@@ -598,8 +598,10 @@
     host.innerHTML = '';
     for (var i = 0; i < tour.targets.length; i++) {
       var t = tour.targets[i];
-      var nx = (colophonW + t.x * imageW) / worldW;
-      var ny = t.y;
+      var lx = (typeof t.lx === 'number') ? t.lx : t.x;
+      var ly = (typeof t.ly === 'number') ? t.ly : t.y;
+      var nx = (colophonW + lx * imageW) / worldW;
+      var ny = ly;
       var pt = stagePoint(nx, ny);
       var btn = document.createElement('button');
       btn.type = 'button';
@@ -630,7 +632,12 @@
     frameStop(proxy, layout, !!animate);
     spotlight(proxy);
     paintTourDots();
-    if (CX.emit) CX.emit('tour-aim', { x: t.x, y: t.y, label: t.label, index: i, stopId: tour.stop.id });
+    if (CX.emit) CX.emit('tour-aim', {
+      x: (typeof t.lx === 'number') ? t.lx : t.x,
+      y: (typeof t.ly === 'number') ? t.ly : t.y,
+      fx: t.x, fy: t.y,
+      label: t.label, index: i, stopId: tour.stop.id
+    });
   }
 
   function startTour(stop, layout) {
@@ -1153,11 +1160,18 @@
       target.tx = freeMid - anchorX * target.k;
       target = clampTarget(target);
     } else if (stop.dot && typeof stop.dot.x === 'number') {
+      // Keep knowledge dots on-screen, but never pull the explained subject far off center.
       var dx = colophonW + stop.dot.x * imageW;
       var sx = target.tx + dx * target.k;
-      var mx = Math.max(36, sw * 0.12);
-      if (sx < mx) target.tx += (mx - sx);
-      if (sx > sw - mx) target.tx -= (sx - (sw - mx));
+      var mx = Math.max(28, sw * 0.06);
+      var focusSx = target.tx + fcx * target.k;
+      var nextTx = target.tx;
+      if (sx < mx) nextTx += (mx - sx);
+      if (sx > sw - mx) nextTx -= (sx - (sw - mx));
+      var newFocusSx = nextTx + fcx * target.k;
+      if (Math.abs(newFocusSx - viewMidX) <= Math.abs(focusSx - viewMidX) + sw * 0.08) {
+        target.tx = nextTx;
+      }
       target = clampTarget(target);
     }
     // Keep focus band above a bottom card when possible, without creating blank in the view slot.
@@ -1172,6 +1186,13 @@
         if (target.ty > viewTop) target.ty = viewTop;
         target = clampTarget(target);
       }
+    }
+    if (stop.zone === 'paint' && imageW * target.k > sw) {
+      // v6.6: a framed painting stop never shows the colophon mount or the frontis mount beside the painting.
+      var pLeft = target.tx + colophonW * target.k;
+      var pRight = target.tx + (colophonW + imageW) * target.k;
+      if (pLeft > 0) target.tx -= pLeft;
+      else if (pRight < sw) target.tx += (sw - pRight);
     }
     if (animate) animateTo(target, 760);
     else {
@@ -1374,7 +1395,14 @@
     tourAim: function () {
       if (!tour.targets.length) return null;
       var t = tour.targets[tour.index];
-      return t ? { x: t.x, y: t.y, label: t.label, index: tour.index } : null;
+      if (!t) return null;
+      return {
+        x: (typeof t.lx === 'number') ? t.lx : t.x,
+        y: (typeof t.ly === 'number') ? t.ly : t.y,
+        fx: t.x, fy: t.y,
+        label: t.label, index: tour.index,
+        stopId: tour.stop && tour.stop.id
+      };
     },
     markerPoint: markerPoint,
     spotlight: spotlight,
