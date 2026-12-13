@@ -1125,6 +1125,10 @@
     var viewH = Math.max(96, viewBot - viewTop);
     var viewMidX = sw / 2;
     var fr = focusRectOf(stop);
+    var landscapeNow = (stage.clientHeight || 1) < (stage.clientWidth || 1);
+    if (landscapeNow && stop.focus && typeof stop.focus.landCy === 'number' && typeof stop.focus.w === 'number') {
+      fr = { cx: fr.cx, cy: stop.focus.landCy, w: fr.w, h: fr.h };
+    }
     var fcx = colophonW + fr.cx * imageW;
     var fcy = fr.cy * worldH;
     var zoom = stop.zoom || '';
