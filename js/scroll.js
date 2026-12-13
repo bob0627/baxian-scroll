@@ -279,7 +279,8 @@
       el.appendChild(makeBeat(list[i], beat));
       var local = panelW - (i + 1.5) * beat;
       list[i].wx = (panelLeft + local) / worldW;
-      list[i].wy = 0.8;
+      list[i].wy = 0.1;
+      list[i].wb = beat / worldW;
     }
     el.appendChild(makeTitlePlate(title, beat));
   }
@@ -287,7 +288,7 @@
   function mountBeat() {
     var shortSide = Math.min(global.innerWidth || 390, global.innerHeight || 800);
     var longSide = Math.max(global.innerWidth || 390, global.innerHeight || 800);
-    var stageH = longSide * 0.62;
+    var stageH = longSide * 0.93;
     var fit = stageH / (worldH || 1);
     var cap = (shortSide * 0.9) / Math.max(fit, 0.01);
     var beat = Math.round(Math.min(worldH * 0.88, cap));
@@ -443,6 +444,118 @@
     return poly;
   }
 
+  var spotTimer = 0;
+  var spotOn = false;
+
+  function spotShapes(stop) {
+    var out = [];
+    if (!stop || stop.zone !== 'paint' || stop.zoom === 'whole') return out;
+    var ids = stop.focusIds || [];
+    for (var i = 0; i < ids.length; i++) {
+      var h = CX.hotspotById(ids[i]);
+      if (!h) continue;
+      if (h.shape === 'ellipse') {
+        var top = Math.max(0.03, h.cy - h.ry * 1.3);
+        var bot = Math.min(0.94, h.cy + h.ry * 1.45);
+        out.push({ e: true, cx: h.cx, cy: (top + bot) / 2, rx: h.rx * 1.45, ry: (bot - top) / 2 });
+      } else if (h.points) {
+        var c = CX.hotspotCenter(h);
+        var pts = [];
+        for (var p = 0; p < h.points.length; p++) {
+          pts.push([c.x + (h.points[p][0] - c.x) * 1.3, c.y + (h.points[p][1] - c.y) * 1.3]);
+        }
+        out.push({ e: false, pts: pts });
+      }
+    }
+    if (stop.dot && typeof stop.dot.x === 'number') {
+      out.push({ e: true, cx: stop.dot.x, cy: 0.48, rx: 0.016, ry: 0.44 });
+    }
+    return out;
+  }
+
+  function spotlight(stop) {
+    var svg = CX.byId('spot');
+    if (!svg) return;
+    global.clearTimeout(spotTimer);
+    var shapes = spotShapes(stop);
+    if (!shapes.length) {
+      svg.classList.remove('is-on');
+      if (spotOn) {
+        spotOn = false;
+        renderOverlay();
+      }
+      spotTimer = global.setTimeout(function () {
+        if (!svg.classList.contains('is-on')) while (svg.firstChild) svg.removeChild(svg.firstChild);
+      }, 360);
+      return;
+    }
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    svg.setAttribute('viewBox', '0 0 ' + sourceW + ' ' + sourceH);
+    svg.setAttribute('preserveAspectRatio', 'none');
+    var defs = svgEl('defs');
+    var filter = svgEl('filter');
+    filter.setAttribute('id', 'spot-feather');
+    filter.setAttribute('filterUnits', 'userSpaceOnUse');
+    filter.setAttribute('x', String(-sourceW * 0.05));
+    filter.setAttribute('y', String(-sourceH * 0.5));
+    filter.setAttribute('width', String(sourceW * 1.1));
+    filter.setAttribute('height', String(sourceH * 2));
+    var blur = svgEl('feGaussianBlur');
+    blur.setAttribute('stdDeviation', String(Math.round(sourceH * 0.035)));
+    filter.appendChild(blur);
+    defs.appendChild(filter);
+    var mask = svgEl('mask');
+    mask.setAttribute('id', 'spot-mask');
+    mask.setAttribute('maskUnits', 'userSpaceOnUse');
+    mask.setAttribute('x', '0');
+    mask.setAttribute('y', '0');
+    mask.setAttribute('width', String(sourceW));
+    mask.setAttribute('height', String(sourceH));
+    var base = svgEl('rect');
+    base.setAttribute('x', '0');
+    base.setAttribute('y', '0');
+    base.setAttribute('width', String(sourceW));
+    base.setAttribute('height', String(sourceH));
+    base.setAttribute('fill', '#fff');
+    mask.appendChild(base);
+    var holes = svgEl('g');
+    holes.setAttribute('filter', 'url(#spot-feather)');
+    for (var i = 0; i < shapes.length; i++) {
+      var s = shapes[i];
+      var node;
+      if (s.e) {
+        node = svgEl('ellipse');
+        node.setAttribute('cx', String(s.cx * sourceW));
+        node.setAttribute('cy', String(s.cy * sourceH));
+        node.setAttribute('rx', String(s.rx * sourceW));
+        node.setAttribute('ry', String(s.ry * sourceH));
+      } else {
+        node = svgEl('polygon');
+        var list = [];
+        for (var p = 0; p < s.pts.length; p++) list.push((s.pts[p][0] * sourceW).toFixed(1) + ',' + (s.pts[p][1] * sourceH).toFixed(1));
+        node.setAttribute('points', list.join(' '));
+      }
+      node.setAttribute('fill', '#000');
+      holes.appendChild(node);
+    }
+    mask.appendChild(holes);
+    defs.appendChild(mask);
+    svg.appendChild(defs);
+    var shade = svgEl('rect');
+    shade.setAttribute('x', '0');
+    shade.setAttribute('y', '0');
+    shade.setAttribute('width', String(sourceW));
+    shade.setAttribute('height', String(sourceH));
+    shade.setAttribute('fill', 'rgb(28, 18, 8)');
+    shade.setAttribute('fill-opacity', '0.28');
+    shade.setAttribute('mask', 'url(#spot-mask)');
+    svg.appendChild(shade);
+    void svg.getBoundingClientRect();
+    svg.classList.add('is-on');
+    spotOn = true;
+    renderOverlay();
+  }
+
   function renderOverlay() {
     while (overlay.firstChild) overlay.removeChild(overlay.firstChild);
     overlay.setAttribute('viewBox', '0 0 ' + sourceW + ' ' + sourceH);
@@ -450,7 +563,7 @@
     var focus = {};
     var ids = guideVisual.focusIds || [];
     for (var i = 0; i < ids.length; i++) focus[ids[i]] = true;
-    if (guideVisual.dim && ids.length) {
+    if (guideVisual.dim && ids.length && !spotOn) {
       var defs = svgEl('defs');
       var mask = svgEl('mask');
       mask.setAttribute('id', 'dim-mask');
@@ -484,7 +597,7 @@
       dim.setAttribute('mask', 'url(#dim-mask)');
       overlay.appendChild(dim);
     }
-    for (var n = 0; n < ids.length; n++) {
+    for (var n = 0; n < ids.length && !spotOn; n++) {
       var hot = CX.hotspotById(ids[n]);
       if (!hot) continue;
       var stroke = hotspotPath(hot);
@@ -787,6 +900,7 @@
       btn.setAttribute('data-x', String(at.x));
       btn.setAttribute('data-y', String(at.y));
       btn.setAttribute('aria-label', stop.title || '讲解');
+      btn.style.setProperty('--tw', ((i * 0.37) % 2.6).toFixed(2) + 's');
       host.appendChild(btn);
     }
   }
@@ -818,7 +932,16 @@
 
   function markerNorm(stop) {
     var at = stopNorm(stop);
+    if (stop && stop.zone !== 'paint' && typeof stop.wx === 'number') {
+      return { x: stop.wx + (stop.wb || 0) * 0.36, y: 0.1 };
+    }
     if (!stop || stop.zone !== 'paint') return at;
+    if (stop.dot && typeof stop.dot.x === 'number') {
+      return {
+        x: (colophonW + stop.dot.x * imageW) / worldW,
+        y: typeof stop.dot.y === 'number' ? stop.dot.y : 0.4
+      };
+    }
     var hot = null;
     if (stop.focusIds && stop.focusIds.length) hot = CX.hotspotById(stop.focusIds[0]);
     if (!hot) return { x: at.x, y: Math.max(0.08, at.y - 0.2) };
@@ -879,11 +1002,27 @@
     else autoHold = autoHold & ~bit;
   }
 
+  function markerPoint(stop) {
+    if (!stop || !stage) return null;
+    var at = markerNorm(stop);
+    var pt = stagePoint(at.x, at.y);
+    var sh = stage.clientHeight || 1;
+    if (pt.y < 64) pt.y = 64;
+    if (pt.y > sh - 58) pt.y = sh - 58;
+    return pt;
+  }
+
   function nudgeBeside(stop, aimX, aimY) {
     if (!stop || !stage) return;
-    var norm = stopNorm(stop);
+    var norm = markerNorm(stop);
     var lim = limits();
     var k = Math.min(lim.max, lim.fitH * 1.12);
+    if (stop.zone !== 'paint' && typeof stop.wx === 'number') {
+      k = lim.fitH;
+      var sw0 = stage.clientWidth || 1;
+      var portrait0 = (stage.clientHeight || 1) >= sw0;
+      if (portrait0) aimX = sw0 / 2 + (norm.x - stop.wx) * worldW * k;
+    }
     animateTo({
       k: k,
       tx: aimX - norm.x * worldW * k,
@@ -1001,6 +1140,9 @@
     stopNorm: function (stop) { return stopNorm(stop); },
     holdAuto: holdAuto,
     nudgeBeside: nudgeBeside,
+    markerPoint: markerPoint,
+    spotlight: spotlight,
+    isAnimating: function () { return animating; },
     autoOn: function () { return autoMode; },
     setAuto: function (on) {
       autoMode = !!on;

@@ -40,6 +40,7 @@
           <div id="painting" class="painting">
             <div id="tiles"></div>
             <svg id="overlay"></svg>
+            <svg id="spot" class="spot" aria-hidden="true" focusable="false"></svg>
             <div id="seals"></div>
           </div>
           <div id="frontis" class="mount mount-front"></div>
@@ -61,6 +62,11 @@
           <button type="button" data-action="route-clear">自由看</button>
         </div>
         <div id="ink-bloom" class="ink-bloom" hidden></div>
+        <svg id="leader" class="leader" aria-hidden="true" focusable="false">
+          <line id="leader-halo" class="leader-halo" x1="0" y1="0" x2="0" y2="0"></line>
+          <line id="leader-line" class="leader-line" x1="0" y1="0" x2="0" y2="0"></line>
+          <circle id="leader-ring" class="leader-ring" cx="0" cy="0" r="12"></circle>
+        </svg>
         <div id="popover" class="popover" hidden>
           <div class="popover-sheet">
             <div class="popover-head">

@@ -515,10 +515,10 @@ h1, h2, p { font-weight: 500; }
 
 .menu-note { margin: 0 0 8px; font-size: 13px; color: #6d5c48; }
 
-.marker.route-life::before { background: #a33b32; border-color: #7d2b24; }
-.marker.route-look::before { background: #2a3f66; border-color: #1c2c48; }
-.marker.route-myth::before { background: #8d5a2b; border-color: #6a4120; }
-.marker.route-date::before { background: #2c6b52; border-color: #1e4a38; }
+.marker.route-life { --dot: 163, 59, 50; }
+.marker.route-look { --dot: 42, 63, 102; }
+.marker.route-myth { --dot: 141, 90, 43; }
+.marker.route-date { --dot: 44, 107, 82; }
 .marker.is-off { display: none; }
 
 .markers {
@@ -536,42 +536,137 @@ h1, h2, p { font-weight: 500; }
 
 .marker {
   position: absolute;
-  width: 28px;
-  height: 28px;
-  margin-left: -14px;
-  margin-top: -14px;
+  width: 34px;
+  height: 34px;
+  margin-left: -17px;
+  margin-top: -17px;
   padding: 0;
   pointer-events: auto;
   border: 0;
-  border-radius: 0;
+  border-radius: 50%;
   background: transparent;
   color: transparent;
   font-size: 0;
   line-height: 0;
+  -webkit-tap-highlight-color: transparent;
+  --dot: 120, 60, 30;
 }
 
 .marker::before {
   content: "";
-  display: block;
-  width: 9px;
-  height: 9px;
-  margin: 9px;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
   border-radius: 50%;
-  background: rgba(90, 50, 30, 0.85);
-  box-shadow: 0 0 6px rgba(80, 40, 20, 0.45);
-  opacity: 0.3;
+  background: rgba(var(--dot), 0.75);
+  box-shadow: 0 0 0 2px rgba(250, 242, 222, 0.6), 0 0 10px 4px rgba(255, 246, 220, 0.75);
+  opacity: 0.6;
+}
+
+.marker::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 11px;
+  height: 11px;
+  margin: -6.5px 0 0 -6.5px;
+  border-radius: 50%;
+  border: 1px solid rgba(var(--dot), 0.55);
+  opacity: 0;
+  pointer-events: none;
 }
 
 .marker.is-inview::before {
-  animation: dot-breathe 3.8s ease-in-out infinite;
+  -webkit-animation: dot-twinkle 2.6s ease-in-out infinite;
+  animation: dot-twinkle 2.6s ease-in-out infinite;
+  -webkit-animation-delay: var(--tw, 0s);
+  animation-delay: var(--tw, 0s);
+}
+
+.marker.is-inview::after {
+  -webkit-animation: dot-ring 2.6s ease-out infinite;
+  animation: dot-ring 2.6s ease-out infinite;
+  -webkit-animation-delay: var(--tw, 0s);
+  animation-delay: var(--tw, 0s);
+}
+
+.marker.is-active::before {
+  -webkit-animation: none;
+  animation: none;
+  opacity: 0.85;
+}
+
+.marker.is-active::after {
+  -webkit-animation: none;
+  animation: none;
+  opacity: 0;
 }
 
 #screen-viewer.is-finding .marker { pointer-events: none; }
+.marker:focus { outline: none; }
 
-@keyframes dot-breathe {
-  0% { opacity: 0.25; transform: scale(1); }
-  50% { opacity: 0.35; transform: scale(1.2); }
-  100% { opacity: 0.25; transform: scale(1); }
+@-webkit-keyframes dot-twinkle {
+  0%, 100% { opacity: 0.55; -webkit-transform: scale(0.9); transform: scale(0.9); }
+  50% { opacity: 0.95; -webkit-transform: scale(1.12); transform: scale(1.12); }
+}
+
+@keyframes dot-twinkle {
+  0%, 100% { opacity: 0.55; -webkit-transform: scale(0.9); transform: scale(0.9); }
+  50% { opacity: 0.95; -webkit-transform: scale(1.12); transform: scale(1.12); }
+}
+
+@-webkit-keyframes dot-ring {
+  0% { opacity: 0.5; -webkit-transform: scale(1); transform: scale(1); }
+  70% { opacity: 0; -webkit-transform: scale(2.6); transform: scale(2.6); }
+  100% { opacity: 0; -webkit-transform: scale(2.6); transform: scale(2.6); }
+}
+
+@keyframes dot-ring {
+  0% { opacity: 0.5; -webkit-transform: scale(1); transform: scale(1); }
+  70% { opacity: 0; -webkit-transform: scale(2.6); transform: scale(2.6); }
+  100% { opacity: 0; -webkit-transform: scale(2.6); transform: scale(2.6); }
+}
+
+.leader {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 8;
+  opacity: 0;
+  -webkit-transition: opacity 220ms ease;
+  transition: opacity 220ms ease;
+}
+
+.leader.is-on {
+  opacity: 1;
+  -webkit-transition: opacity 420ms ease 380ms;
+  transition: opacity 420ms ease 380ms;
+}
+
+.leader-halo {
+  stroke: rgba(250, 242, 222, 0.55);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+}
+
+.leader-line {
+  stroke: rgba(142, 30, 20, 0.55);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+}
+
+.leader-ring {
+  fill: none;
+  stroke: rgba(142, 30, 20, 0.5);
+  stroke-width: 1;
 }
 
 .popover {
@@ -901,7 +996,7 @@ h1, h2, p { font-weight: 500; }
   background: #c8b48f;
 }
 
-#tiles, .level, #overlay, #seals {
+#tiles, .level, #overlay, #spot, #seals {
   position: absolute;
   left: 0;
   top: 0;
@@ -922,6 +1017,13 @@ h1, h2, p { font-weight: 500; }
 .tile.is-on { opacity: 1; }
 
 #overlay { pointer-events: none; }
+#spot {
+  pointer-events: none;
+  opacity: 0;
+  -webkit-transition: opacity 300ms ease;
+  transition: opacity 300ms ease;
+}
+#spot.is-on { opacity: 1; }
 
 .roller-end {
   position: absolute;
@@ -1165,7 +1267,12 @@ h1, h2, p { font-weight: 500; }
 @media (prefers-reduced-motion: reduce) {
   #screen-open.is-opening .unroll-window { animation: none; width: calc(100% - 36px); }
   .seal.stamp { animation: none; }
-  .marker.is-inview::before { animation: none; opacity: 0.3; }
+  .marker.is-inview::before,
+  .marker.is-inview::after { -webkit-animation: none; animation: none; }
+  .marker.is-inview::before { opacity: 0.55; }
+  .marker.is-inview::after { opacity: 0; }
+  .leader, .leader.is-on { -webkit-transition: none; transition: none; }
+  #spot { -webkit-transition: opacity 120ms linear; transition: opacity 120ms linear; }
   .popover.is-opening,
   .popover.is-closing {
     -webkit-animation: pop-fade 180ms ease both;
