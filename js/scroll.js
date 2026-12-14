@@ -509,23 +509,33 @@
     if (!ctx) return;
     ctx.clearRect(0, 0, w, h);
     ctx.globalCompositeOperation = 'source-over';
-    ctx.fillStyle = 'rgba(28, 18, 8, 0.30)';
+    // Gentle dim; hole is capped to ~figure width so portrait sides stay visibly darker.
+    ctx.fillStyle = 'rgba(28, 18, 8, 0.28)';
     ctx.fillRect(0, 0, w, h);
     ctx.globalCompositeOperation = 'destination-out';
+    var visW = 1;
+    if (stage && imageW && camera.k) {
+      visW = Math.max(0.008, (stage.clientWidth || 1) / (imageW * camera.k));
+    }
+    // Cap hole to ~screen width; bright core via gradient so portrait sides stay gently dim.
+    var maxRxNorm = Math.max(visW * 0.48, 0.012);
     for (var i = 0; i < shapes.length; i++) {
       var s = shapes[i];
+      var rxNorm = Math.min(Math.max(s.rx || 0.03, visW * 0.26), maxRxNorm);
+      var ryNorm = s.ry || 0.3;
       var cx = s.cx * w;
       var cy = s.cy * h;
-      var rx = Math.max(4, (s.rx || 0.03) * w * 1.15);
-      var ry = Math.max(6, (s.ry || 0.3) * h * 1.15);
+      var rx = Math.max(4, rxNorm * w);
+      var ry = Math.max(6, ryNorm * h);
       var rMax = Math.max(rx, ry);
       ctx.save();
       ctx.translate(cx, cy);
       ctx.scale(rx / rMax, ry / rMax);
       var g = ctx.createRadialGradient(0, 0, 0, 0, 0, rMax);
       g.addColorStop(0, 'rgba(0,0,0,1)');
-      g.addColorStop(0.42, 'rgba(0,0,0,0.92)');
-      g.addColorStop(0.72, 'rgba(0,0,0,0.45)');
+      g.addColorStop(0.28, 'rgba(0,0,0,0.96)');
+      g.addColorStop(0.52, 'rgba(0,0,0,0.55)');
+      g.addColorStop(0.8, 'rgba(0,0,0,0.18)');
       g.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = g;
       ctx.beginPath();
@@ -1132,17 +1142,25 @@
     var fcx = colophonW + fr.cx * imageW;
     var fcy = fr.cy * worldH;
     var zoom = stop.zoom || '';
+    if (!portrait && stop.landZoom) zoom = stop.landZoom;
     var floor = fillHeightK(viewH);
     var k;
+    var allowBelowFit = false;
+    // Numeric zoom = fraction of fit-height; portrait only (landscape keeps fit/fill).
+    var zoomFrac = (typeof zoom === 'number') ? zoom : (typeof zoom === 'string' && /^[0-9]*\.?[0-9]+$/.test(zoom) ? parseFloat(zoom) : NaN);
     if (zoom === 'close') {
       var viewW = sw * (portrait ? 0.92 : 0.9);
       var kFit = Math.min(viewW / (Math.max(0.02, fr.w) * imageW * 1.12), viewH / (Math.max(0.08, fr.h) * worldH * 1.12));
       k = Math.max(kFit, lim.fitH * 2.4, floor);
       k = Math.min(k, lim.max * 0.92, lim.fitH * 4.0);
+    } else if (portrait && isFinite(zoomFrac) && zoomFrac > 0.05 && zoomFrac <= 1.5) {
+      k = lim.fitH * zoomFrac;
+      allowBelowFit = zoomFrac < 0.999;
     } else {
       k = floor;
     }
-    k = CX.clamp(k, floor, lim.max);
+    if (allowBelowFit) k = CX.clamp(k, lim.min, lim.max);
+    else k = CX.clamp(k, floor, lim.max);
     var ty;
     if (k <= lim.fitH * 1.001) {
       ty = (sh - worldH * k) / 2;
@@ -1179,7 +1197,8 @@
       target = clampTarget(target);
     }
     // Keep focus band above a bottom card when possible, without creating blank in the view slot.
-    if (layout.cardBelow && layout.cardTop != null && stop.focus && typeof stop.focus.h === 'number') {
+    // Skip when zoomed below fit-height: blank bands are intentional (tree / 幡 views).
+    if (!allowBelowFit && layout.cardBelow && layout.cardTop != null && stop.focus && typeof stop.focus.h === 'number') {
       var focusBotY = (fr.cy + fr.h * 0.5) * worldH * target.k + target.ty;
       var limitBot = layout.cardTop - 12;
       if (focusBotY > limitBot) {
