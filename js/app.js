@@ -453,12 +453,12 @@
     else fade.classList.remove('is-on');
   }
 
-  function fillCardText(raw, stop) {
+  function fillCardText(raw, stop, quick) {
     var host = CX.byId('popover-text');
     if (!host) return;
     while (host.firstChild) host.removeChild(host.firstChild);
     var n = 0;
-    var reduce = CX.reducedMotion();
+    var reduce = CX.reducedMotion() || !!quick;
     if (stop && stop.callout) {
       var call = document.createElement('p');
       call.className = 'popover-p popover-callout';
@@ -541,8 +541,43 @@
   CX.on('tour-aim', function (aim) {
     tourAimPt = aim;
     if (!popStop || !CX.popover || !CX.popover.isOpen()) return;
+    if (aim && aim.stopId === popStop.id && stepText(popStop, aim.index) != null) {
+      // v7.1: manual steps swap the card text to this step and relabel the button.
+      fillCardText(stepText(popStop, aim.index), popStop, true);
+      fitCardHeight();
+      // A step may ask for the portrait card above or below so it never covers that step's detail.
+      var tgt = popStop.tour[aim.index];
+      var stg = CX.byId('stage');
+      if (tgt && tgt.cardSide && popSide && popSide.portrait && stg && stg.clientHeight >= stg.clientWidth) {
+        popSide.below = tgt.cardSide === 'below';
+      }
+    }
+    syncStepButton();
     placePopover(popStop);
   });
+
+  // v7.1: step text for a stop whose tour targets carry text; null when the stop is not stepped.
+  function stepText(stop, i) {
+    if (!stop || !stop.tour || !stop.tour.length) return null;
+    var t = stop.tour[i || 0];
+    if (!t || typeof t.text !== 'string' || !t.text) return null;
+    return t.text;
+  }
+
+  function stepCount(stop) {
+    return stepText(stop, 0) != null ? stop.tour.length : 0;
+  }
+
+  function syncStepButton() {
+    var btn = document.querySelector('#popover [data-action="close-popover"]');
+    if (!btn) return;
+    var label = '关闭';
+    var stepping = popStop && CX.scroll.tourManual && CX.scroll.tourManual() &&
+      CX.scroll.tourStopId && CX.scroll.tourStopId() === popStop.id;
+    if (stepping && CX.scroll.tourIndex() < CX.scroll.tourCount() - 1) label = '下一个';
+    btn.textContent = label;
+    btn.setAttribute('data-step', stepping ? String(CX.scroll.tourIndex() + 1) : '');
+  }
 
   CX.popover = {
     isOpen: function () {
@@ -575,7 +610,11 @@
       popStop = stop;
       if (!same) popSide = null;
       if (title) title.textContent = stop.title || '';
-      fillCardText(stop.narration || '', stop);
+      if (!same) fillCardText(stepText(stop, 0) != null ? stepText(stop, 0) : (stop.narration || ''), stop);
+      if (!same) {
+        var sbtn = document.querySelector('#popover [data-action="close-popover"]');
+        if (sbtn) sbtn.textContent = stepCount(stop) > 1 ? '下一个' : '关闭';
+      }
       if (CX.scroll.holdAuto) CX.scroll.holdAuto('card', true);
       el.hidden = false;
       el.classList.remove('is-closing');
@@ -614,6 +653,7 @@
         };
         CX.scroll.nudgeBeside(stop, aim.x, aim.y, layout);
       }
+      syncStepButton();
       if (!fromTour && CX.guide.state() === 'off' && !CX.route.active()) {
         CX.scroll.setGuideVisual({
           dim: false,
@@ -869,6 +909,12 @@
       return;
     }
     if (action === 'close-popover') {
+      // v7.1: on a stepped card the button reads 下一个 until the last step, then 关闭.
+      if (CX.scroll.tourManual && CX.scroll.tourManual() &&
+          CX.scroll.tourIndex() < CX.scroll.tourCount() - 1) {
+        CX.scroll.tourNext();
+        return;
+      }
       if (CX.popover) CX.popover.close();
       return;
     }

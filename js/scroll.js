@@ -568,7 +568,16 @@
     veil.classList.add('is-on');
   }
 
-  var tour = { stop: null, targets: [], index: 0, timer: 0, cycling: false, loopsLeft: 0, layout: null };
+  var tour = { stop: null, targets: [], index: 0, timer: 0, cycling: false, loopsLeft: 0, layout: null, manual: false };
+
+  // v7.1: a tour whose targets carry their own text is stepped by hand (button / numbered dots), never auto-cycled.
+  function tourManualOf(stop) {
+    if (!stop || !stop.tour || !stop.tour.length) return false;
+    for (var i = 0; i < stop.tour.length; i++) {
+      if (typeof stop.tour[i].text === 'string' && stop.tour[i].text) return true;
+    }
+    return false;
+  }
 
   function clearTourDots() {
     var host = CX.byId('tour-dots');
@@ -580,7 +589,7 @@
     tour.cycling = false;
     tour.loopsLeft = 0;
     if (!keepDots) {
-      tour.stop = null; tour.targets = []; tour.index = 0; tour.layout = null;
+      tour.stop = null; tour.targets = []; tour.index = 0; tour.layout = null; tour.manual = false;
       clearTourDots();
       if (CX.emit) CX.emit('tour-aim', null);
     }
@@ -588,6 +597,7 @@
 
   function tourNeed(stop) {
     if (!stop || !stop.tour || !stop.tour.length) return false;
+    if (tourManualOf(stop)) return true;
     var sw = stage.clientWidth || 1;
     var sh = stage.clientHeight || 1;
     if (sh < sw) {
@@ -632,6 +642,7 @@
     tour.index = i;
     var t = tour.targets[i];
     var layout = tour.layout || {};
+    var src = tour.stop;
     var proxy = {
       zone: 'paint', zoom: 'fit',
       dot: { x: t.x, y: t.y },
@@ -639,6 +650,17 @@
       spot: t.spot || { cx: t.x, cy: t.y, rx: 0.025, ry: 0.3 },
       _tourSpot: t.spot || { cx: t.x, cy: t.y, rx: 0.025, ry: 0.3 }
     };
+    if (tour.manual) {
+      // v7.1: each step may carry its own zoom / focus box; otherwise it inherits the stop's zoom.
+      proxy.zoom = (t.zoom != null) ? t.zoom : (src.zoom || 'fit');
+      if (t.landZoom != null) proxy.landZoom = t.landZoom;
+      else if (src.landZoom) proxy.landZoom = src.landZoom;
+      if (t.focus) proxy.focus = t.focus;
+      if (t.keep) proxy.keep = t.keep;
+      proxy.dot = { x: (typeof t.lx === 'number') ? t.lx : t.x, y: (typeof t.ly === 'number') ? t.ly : t.y };
+      if (src.effect) proxy.effect = src.effect;
+      if (src.card) proxy.card = src.card;
+    }
     frameStop(proxy, layout, !!animate);
     spotlight(proxy);
     paintTourDots();
@@ -661,9 +683,11 @@
     tour.targets = stop.tour.slice();
     tour.index = 0;
     tour.layout = layout || null;
-    tour.cycling = true;
+    tour.manual = tourManualOf(stop);
+    tour.cycling = !tour.manual;
     tour.loopsLeft = 0;
     aimTourTarget(0, true);
+    if (tour.manual) return true;
     tour.timer = global.setTimeout(function step() {
       if (!tour.cycling) return;
       if (tour.index < tour.targets.length - 1) {
@@ -1415,6 +1439,16 @@
     frameStop: frameStop,
     startTour: startTour,
     stopTour: function () { stopTour(false); },
+    tourManual: function () { return !!(tour.manual && tour.targets.length); },
+    tourIndex: function () { return tour.index; },
+    tourCount: function () { return tour.targets.length; },
+    tourStopId: function () { return tour.stop ? tour.stop.id : ''; },
+    tourGo: function (i) { if (tour.targets.length) aimTourTarget(i, true); },
+    tourNext: function () {
+      if (!tour.targets.length || tour.index >= tour.targets.length - 1) return false;
+      aimTourTarget(tour.index + 1, true);
+      return true;
+    },
     tourAim: function () {
       if (!tour.targets.length) return null;
       var t = tour.targets[tour.index];
