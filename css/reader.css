@@ -36,7 +36,7 @@ button:focus-visible{outline:2px solid #973927;outline-offset:-2px}
 #rd-options button[aria-pressed=true]{color:white;background:#8f3526d6}
 #reader.more:before{content:"";position:absolute;z-index:1;bottom:6px;right:8px;width:6px;height:6px;transform:rotate(45deg);border:solid #7c4025;border-width:0 1.5px 1.5px 0;pointer-events:none}
 #reader.more:after{content:'';pointer-events:none;height:12px;position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,#f5e7cec7)}
-.menu-panel{z-index:55;background:#f5ecda;box-shadow:5px 0 26px #35231038}
+.menu-panel{z-index:55;background:rgba(245,236,218,0.62);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:5px 0 26px #35231038}
 #rd-chapters{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0 16px}
 #rd-chapters button{font-size:15px;background:#ede0c7;border:none;padding:9px 3px}
 .browse-controls{display:flex;gap:4px}
@@ -67,3 +67,7 @@ button:focus-visible{outline:2px solid #973927;outline-offset:-2px}
  #rd-copy p{font-size:16px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+#seal-progress,#seal-dots{display:none!important}
+
+#rd-chapters{display:none!important}

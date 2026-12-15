@@ -76,14 +76,13 @@
         dots.appendChild(dot);
       }
     }
-    var ready = CX.seals.hasAll();
     var buttons = document.querySelectorAll('[data-action="open-quiz"]');
     for (var b = 0; b < buttons.length; b++) {
-      buttons[b].disabled = !ready;
-      buttons[b].textContent = ready ? (ui().cardReady || '领取神仙卡') : (ui().cardLocked || '神仙卡');
+      buttons[b].disabled = false;
+      buttons[b].textContent = ui().cardReady || '领取神仙卡';
     }
     var seek = CX.byId('btn-seek');
-    if (seek) seek.hidden = ready || got >= total;
+    if (seek) seek.hidden = CX.seals.hasAll() || got >= total;
     var progress = CX.byId('seal-progress');
     if (progress) progress.textContent = got + ' / ' + total + ' · ' + (ui().sealProgress || '');
   }

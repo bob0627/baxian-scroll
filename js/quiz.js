@@ -229,10 +229,6 @@
   CX.quiz = {
     init: function () {},
     start: function () {
-      if (!CX.seals.hasAll()) {
-        CX.emit('toast', ui().sealProgress || '');
-        return;
-      }
       step = 0;
       picked = [];
       winner = null;

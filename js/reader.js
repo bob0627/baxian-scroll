@@ -148,10 +148,6 @@ function close(){
  origin=null;limit=0;
 }
 function init(){
- for(const s of CX.content.stops.filter(s=>s.route==='look')){
-   const b=document.createElement('button');b.dataset.action='set-route';b.dataset.id='look';b.dataset.start=s.id;
-   b.textContent='鉴赏 · '+s.title;$('rd-chapters').appendChild(b);
- }
  $('rd-body').onscroll=more;
  $('rd-list').onchange=e=>setPage(+e.target.value);
  CX.on('camera',illuminate);
