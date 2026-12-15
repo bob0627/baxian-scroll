@@ -215,16 +215,6 @@
       CX.popover.close();
       return;
     }
-    if (mode === 'off' && info.hotspot && info.hotspot.label && isPortrait()) {
-      var note = CX.byId('tap-note');
-      if (!note) return;
-      note.hidden = false;
-      note.textContent = info.hotspot.label;
-      note.style.left = '50%';
-      note.style.top = '18%';
-      global.setTimeout(function () { note.hidden = true; }, 900);
-      return;
-    }
   });
 
   CX.on('swipe', function () {

@@ -101,13 +101,13 @@
     var dotsBtn = CX.byId('btn-dots');
     if (autoBtn) {
       var on = CX.scroll.autoOn();
-      autoBtn.textContent = on ? '自动' : '手动';
+      autoBtn.textContent = on ? '停止展卷' : '自动展卷';
       autoBtn.classList.toggle('is-on', on);
     }
-    if (speedBtn) speedBtn.textContent = CX.scroll.speedLabel();
+    if (speedBtn) speedBtn.textContent = CX.scroll.speedLabel()+'速';
     if (dotsBtn) {
       var dots = CX.scroll.dotsOn();
-      dotsBtn.textContent = dots ? '点' : '点隐';
+      dotsBtn.textContent = dots ? '隐藏圆点' : '显示圆点';
       dotsBtn.classList.toggle('is-on', dots);
     }
   }
@@ -702,14 +702,14 @@
   CX.route = {
     id: function () { return routeId; },
     active: function () { return !!routeId; },
-    set: function (id, start) {
+    set: function (id, start, fromDot) {
       if (CX.guide.state() !== 'off') CX.guide.exit();
       CX.scroll.clearGuideVisual();
       CX.popover.close(true);
       routeId = id || '';
-      if (routeId) CX.reader.open(routeId, start);
+      if (routeId) CX.reader.open(routeId, start, fromDot);
       else CX.reader.close();
-      paintRouteButtons();
+      paintRouteButtons();syncChrome();
     },
     step: function (delta) { if (routeId) CX.reader.step(delta); }
   };
@@ -822,7 +822,7 @@
     var id = btn.getAttribute('data-id');
     if (action === 'enter-slow') {
       enterViewer(true);
-      CX.route.set('look');
+      CX.scroll.showDots(true);syncChrome();
       return;
     }
     if (action === 'enter-free') {
@@ -862,6 +862,7 @@
       return;
     }
     if (action === 'toggle-auto') {
+      if(routeId) CX.route.set('');closeMenu();
       CX.scroll.setAuto(!CX.scroll.autoOn());
       syncChrome();
       return;
@@ -872,13 +873,13 @@
       return;
     }
     if (action === 'toggle-dots') {
-      CX.scroll.showDots(!CX.scroll.dotsOn());
+      CX.scroll.showDots(!CX.scroll.dotsOn()); closeMenu();
       syncChrome();
       return;
     }
     if (action === 'open-marker') {
       var marked = stopById(id);
-      if (marked) CX.route.set(marked.route, marked.id);
+      if (marked) CX.route.set(marked.route, marked.id, {step:+btn.dataset.step});
       return;
     }
     if (action === 'close-popover') {
@@ -943,7 +944,6 @@
       return;
     }
     if (action === 'open-quiz') {
-      closeMenu();
       closeMenu();
       CX.quiz.start();
       return;

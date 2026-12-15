@@ -51,10 +51,12 @@
     var hh = worldH * k;
     var tx = t.tx;
     var ty = t.ty;
-    var slack = 28;
+    var slack = 0;
+    var readerSpace=CX.reader && CX.reader.space();
+    if(readerSpace) sh=readerSpace;
     if (ww <= sw) tx = (sw - ww) / 2;
     else tx = CX.clamp(tx, sw - ww - slack, slack);
-    if (hh <= sh) ty = (sh - hh) / 2;
+    if (hh <= sh) ty = readerSpace ? CX.clamp(ty, 0, sh-hh) : (sh-hh)/2;
     else ty = CX.clamp(ty, sh - hh - slack, slack);
     return { k: k, tx: tx, ty: ty };
   }
@@ -190,7 +192,7 @@
     var sh = stage.clientHeight;
     var k = lim.fitH;
     camera.k = k;
-    camera.tx = sw - paintingEdgeX() * worldW * k;
+    camera.tx = Math.max(sw - paintingEdgeX() * worldW * k, sw/2 - 14050*k);
     camera.ty = (sh - worldH * k) / 2;
     camera = clampTarget(camera);
     apply();
@@ -302,38 +304,12 @@
     return beat;
   }
 
-  function layoutMounts() {
-    var beat = mountBeat();
-    var fronts = stopsIn('front');
-    var tails = stopsIn('tail');
-    frontW = (fronts.length + 1) * beat;
-    colophonW = (tails.length + 1) * beat;
-    worldW = colophonW + imageW + frontW;
-    var painting = CX.byId('painting');
-    var colophon = CX.byId('colophon');
-    var frontis = CX.byId('frontis');
-    if (painting) {
-      painting.style.left = colophonW + 'px';
-      painting.style.width = imageW + 'px';
-    }
-    if (colophon) {
-      colophon.style.left = '0px';
-      colophon.style.width = colophonW + 'px';
-      fillMount(colophon, tails, beat, '拖尾 · 年代');
-    }
-    if (frontis) {
-      frontis.style.left = (colophonW + imageW) + 'px';
-      frontis.style.width = frontW + 'px';
-      fillMount(frontis, fronts, beat, '引首 · 身世');
-    }
-    var preview = CX.byId('minimap-img');
-    if (preview) {
-      preview.style.position = 'absolute';
-      preview.style.top = '0';
-      preview.style.height = '100%';
-      preview.style.left = (colophonW / worldW * 100) + '%';
-      preview.style.width = (imageW / worldW * 100) + '%';
-    }
+  function layoutMounts(){
+    // The only surface in the viewer is the scan, including the actual title.
+    colophonW=frontW=0; worldW=imageW;
+    var painting=CX.byId('painting');
+    painting.style.left='0px';painting.style.width=imageW+'px';
+    CX.byId('colophon').hidden=CX.byId('frontis').hidden=true;
   }
 
   function stopNorm(stop) {
@@ -1008,6 +984,7 @@
   }
 
   function onMinimapDown(e) {
+    if(CX.route.active()) CX.route.set('');
     if (e.button && e.button !== 0) return;
     scrubbing = true;
     if (minimap.setPointerCapture) {
@@ -1043,51 +1020,39 @@
     if (!host || !CX.content) return;
     host.innerHTML = '';
     var list = CX.content.stops || [];
-    for (var i = 0; i < list.length; i++) {
-      var stop = list[i];
-      if (!stop.narration) continue;
-      var at = markerNorm(stop);
-      var btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'marker route-' + (stop.route || 'life');
-      btn.setAttribute('data-action', 'open-marker');
-      btn.setAttribute('data-id', stop.id);
-      btn.setAttribute('data-route', stop.route || '');
-      btn.setAttribute('data-x', String(at.x));
-      btn.setAttribute('data-y', String(at.y));
-      btn.setAttribute('aria-label', stop.title || '讲解');
-      btn.style.setProperty('--tw', ((i * 0.37) % 2.6).toFixed(2) + 's');
-      host.appendChild(btn);
+    for (const stop of list) {
+      function add(at,step) {
+        const btn=document.createElement('button');
+        btn.type='button';btn.className='marker route-'+stop.route;
+        Object.assign(btn.dataset,{action:'open-marker',id:stop.id,route:stop.route,
+          x:at.x,y:at.y,step});
+        btn.setAttribute('aria-label',stop.pages[step].title);
+        host.appendChild(btn);
+      }
+      if(stop.dot)add(stop.dot,stop.dot.step||0);
+      stop.pages.forEach((p,i)=>{if(p.dot)add(p.dot,i)});
     }
   }
 
   function updateMarkers() {
-    var host = CX.byId('markers');
-    if (!host) return;
-    var sw = stage.clientWidth;
-    var sh = stage.clientHeight;
-    var buttons = host.children;
-    for (var i = 0; i < buttons.length; i++) {
-      var btn = buttons[i];
-      var routeOn = (CX.route && CX.route.id) ? CX.route.id() : '';
-      var allow = !routeOn || btn.getAttribute('data-route') === routeOn;
-      if (allow) btn.classList.remove('is-off');
-      else btn.classList.add('is-off');
-      var nx = parseFloat(btn.getAttribute('data-x'));
-      var ny = parseFloat(btn.getAttribute('data-y'));
-      var pt = stagePoint(nx, ny);
-      if (pt.y < 64) pt.y = 64;
-      if (pt.y > sh - 58) pt.y = sh - 58;
-      btn.style.left = pt.x + 'px';
-      btn.style.top = pt.y + 'px';
-      var inside = pt.x > 16 && pt.x < sw - 16 && pt.y > 16 && pt.y < sh - 16;
-      if (inside) btn.classList.add('is-inview');
-      else btn.classList.remove('is-inview');
+    var host=CX.byId('markers');
+    if(!host)return;
+    var w=stage.clientWidth,h=stage.clientHeight-CX.byId('scrub').offsetHeight, placed=[];
+    for(const btn of host.children){
+      const pt=stagePoint(+btn.dataset.x,+btn.dataset.y);
+      const inside=pt.x>=10&&pt.x<w-10&&pt.y>=10&&pt.y<h-8&&
+        !placed.some(p=>Math.hypot(p.x-pt.x,p.y-pt.y)<38);
+      btn.hidden=!inside;
+      if(!inside)continue;
+      placed.push(pt);
+      btn.style.left=pt.x+'px';btn.style.top=pt.y+'px';
+      btn.classList.add('is-inview');
     }
   }
 
   function markerNorm(stop) {
     var at = stopNorm(stop);
+    if(stop && stop.dot) return {x:stop.dot.x,y:stop.dot.y};
     if (stop && stop.zone !== 'paint' && typeof stop.wx === 'number') {
       return { x: stop.wx + (stop.wb || 0) * 0.36, y: 0.1 };
     }
@@ -1353,6 +1318,7 @@
     if (!built) return;
     layoutFreeSpace();
     if (stage.clientHeight < 40) return;
+    if (CX.reader && CX.reader.space()) { seenStage=true; CX.reader.resize(); return; }
     if (!seenStage) {
       seenStage = true;
       showRightEdge();
@@ -1414,6 +1380,8 @@
       startAuto();
     },
     resize: resize,
+    setReadingView: function(c){cancelAnim();inertia=null;camera={k:c.k,tx:c.tx,ty:c.ty};apply();},
+
     locate: function(x,y) {
       cancelAnim(); inertia = null;
       var k = limits().fitH;

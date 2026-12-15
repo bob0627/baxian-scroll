@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f3ead8">
-  <title>八十七神仙卷 · 排队预习 · V7.2</title>
+  <title>八十七神仙卷 · 排队预习 · V7.3</title>
   <link rel="icon" href="images/icon.svg">
   <link rel="stylesheet" href="css/app.css">
   <link rel="stylesheet" href="css/reader.css">
@@ -26,7 +26,7 @@
           <div class="open-actions">
             <button type="button" class="primary" data-action="enter-slow">排队慢慢看</button>
             <button type="button" data-action="enter-quick">现场速览</button>
-            <button type="button" class="open-free" data-action="enter-free">自由展卷</button>
+            
           </div>
           <p id="open-note" class="open-note"></p>
         </div>
@@ -53,12 +53,7 @@
         <div id="markers" class="markers"></div>
         <div id="tour-dots" class="tour-dots" aria-hidden="false"></div>
         <p id="tap-note" class="tap-note" hidden></p>
-        <div id="viewer-top" class="viewer-top">
-          <button type="button" id="menu-btn" data-action="toggle-menu">目录</button>
-          <button type="button" id="btn-auto" class="is-on" data-action="toggle-auto">自动</button>
-          <button type="button" id="btn-speed" data-action="cycle-speed">慢</button>
-          <button type="button" id="btn-dots" class="is-on" data-action="toggle-dots">点</button>
-        </div>
+        <canvas id="veil" aria-hidden="true" hidden></canvas>
         <div id="route-bar" class="route-bar" hidden>
           <button type="button" data-action="route-prev">上一处</button>
           <p id="route-label"></p>
@@ -91,43 +86,40 @@
           <button type="button" data-action="skip-task">跳过</button>
         </div>
         <div id="scrub" class="scrub">
-          <div id="minimap" class="minimap">
+          <button id="menu-btn" data-action="toggle-menu">目录</button>
+          <div id="minimap" class="minimap" aria-label="长卷位置，点击或拖动浏览">
             <img id="minimap-img" alt="">
             <div id="minimap-bands"></div>
             <div id="minimap-vp"></div>
           </div>
         </div>
       </div>
-      <section id="reader" aria-label="手卷导览" hidden>
+      <section id="reader" aria-label="画中讲解" hidden>
         <header class="rd-head">
-          <button data-action="toggle-menu">目录</button>
-          <label class="rd-picker"><span id="rd-progress"></span><select id="rd-list" aria-label="跳到其他讲解"></select></label>
-          <button data-action="route-clear">自由看</button>
+          <label class="rd-picker"><span id="rd-progress"></span><select id="rd-list" aria-label="选择讲解"></select></label>
+          <button data-action="route-prev" id="rd-prev">上一讲</button>
+          <button data-action="route-next" id="rd-next">下一讲</button>
+          <button data-action="route-clear" id="rd-close" aria-label="收起讲解">收起</button>
         </header>
-        <div id="rd-map">
-          <div id="rd-mini"><img alt="画心全卷，自右向左展开"><span id="rd-vp"></span><span id="rd-lords"></span></div>
-          <div id="rd-bands"></div>
-        </div>
-        <div id="rd-picture"><canvas id="rd-canvas" role="img"></canvas></div>
-        <aside id="rd-read">
-          <div id="rd-tools"><button id="rd-hint"></button><button id="rd-zoomout" aria-label="缩小">−</button><button id="rd-reset">复位</button><button id="rd-zoomin" aria-label="放大">＋</button><button id="rd-clean">净画</button></div>
-          <article id="rd-body" tabindex="0">
-            <h2 id="rd-title" aria-live="polite"></h2>
-            <div id="rd-options"></div>
-            <div id="rd-copy"></div>
-          </article>
-          <footer><button data-action="route-prev" id="rd-prev">上一讲</button><button id="rd-next" class="primary" data-action="route-next">下一讲</button></footer>
-        </aside>
-        <button id="rd-return" hidden>回到讲解</button>
+        <article id="rd-body" tabindex="0">
+          <h2 id="rd-title" aria-live="polite"></h2>
+          <div id="rd-options"></div>
+          <div id="rd-copy"></div>
+        </article>
       </section>
       <div id="menu-panel" class="menu-panel" hidden>
         <div class="menu-head">
           <p>目录</p>
           <button type="button" data-action="toggle-menu">关闭</button>
         </div>
-        <p class="menu-note">选一条路线跟着看，也可以回到卷上自由浏览。点导览顶部的标题，可跳到任意一讲。</p>
+        <p class="menu-note">拖动画卷，轻点小圆点读画中故事。选择路线可连续阅读，点画面空白处收起。</p>
         <div id="route-buttons" class="route-buttons"></div>
         <div id="rd-chapters"></div>
+        <div id="viewer-top" class="browse-controls">
+          <button id="btn-auto" data-action="toggle-auto">手动</button>
+          <button id="btn-speed" data-action="cycle-speed">慢</button>
+          <button id="btn-dots" data-action="toggle-dots">显示圆点</button>
+        </div>
         <p id="seal-progress" class="seal-progress"></p>
         <div id="seal-dots" class="seal-dots"></div>
         <div class="menu-actions">
