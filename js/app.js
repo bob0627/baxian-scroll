@@ -699,62 +699,19 @@
     }
   }
 
-  function showRouteBar() {
-    var bar = CX.byId('route-bar');
-    var label = CX.byId('route-label');
-    var viewer = CX.byId('screen-viewer');
-    if (bar) bar.hidden = !routeId;
-    if (viewer) viewer.classList.toggle('has-route', !!routeId);
-    if (!routeId || !label) {
-      paintRouteButtons();
-      return;
-    }
-    var list = stopsOnRoute(routeId);
-    var meta = routeMeta(routeId);
-    var stop = list[routeIndex];
-    var short = meta && meta.label ? meta.label.replace('路线', '') : '';
-    label.textContent = short + ' ' + (routeIndex + 1) + '/' + list.length + (stop ? '\n' + stop.title : '');
-    paintRouteButtons();
-  }
-
-  function focusRoute(index, animate) {
-    var list = stopsOnRoute(routeId);
-    if (!list.length) return;
-    if (index < 0) index = 0;
-    if (index >= list.length) index = list.length - 1;
-    routeIndex = index;
-    var stop = list[index];
-    CX.scroll.setGuideVisual({
-      dim: false,
-      focusIds: stop.focusIds || [],
-      labels: false,
-      segmentId: ''
-    });
-    if (CX.explain) CX.explain.reveal(stop.id);
-    CX.popover.open(stop, true);
-    showRouteBar();
-  }
-
   CX.route = {
     id: function () { return routeId; },
     active: function () { return !!routeId; },
-    set: function (id) {
+    set: function (id, start) {
+      if (CX.guide.state() !== 'off') CX.guide.exit();
+      CX.scroll.clearGuideVisual();
+      CX.popover.close(true);
       routeId = id || '';
-      routeIndex = 0;
-      if (CX.guide && CX.guide.state() !== 'off') CX.guide.exit();
-      buildExplain();
-      if (!routeId) {
-        CX.scroll.clearGuideVisual();
-        CX.popover.close(true);
-        showRouteBar();
-        return;
-      }
-      focusRoute(0, true);
+      if (routeId) CX.reader.open(routeId, start);
+      else CX.reader.close();
+      paintRouteButtons();
     },
-    step: function (delta) {
-      if (!routeId) return;
-      focusRoute(routeIndex + delta, true);
-    }
+    step: function (delta) { if (routeId) CX.reader.step(delta); }
   };
 
   function buildRoutes() {
@@ -783,8 +740,19 @@
       var item = list[i];
       var li = document.createElement('li');
       li.className = 'quick-item';
+      li.tabIndex = 0; li.setAttribute('role', 'button');
+      li.dataset.start = item.start;
+      li.dataset.offset = item.offset;
+      li.onclick = function () {
+        var stop = stopById(this.dataset.start);
+        enterViewer(false);
+        CX.route.set(stop.route, stop.id);
+        if (+this.dataset.offset) CX.reader.step(+this.dataset.offset);
+      };
+      li.onkeydown = function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();this.click();} };
       var img = document.createElement('img');
-      img.src = item.image;
+      img.src = item.id==='qv-hair' ? CX.manifest.levels[2].tiles[3].src : item.image;
+      if(item.id==='qv-hair') img.style.objectPosition='center 14%';
       img.alt = '';
       var text = document.createElement('div');
       text.className = 'quick-copy';
@@ -839,7 +807,7 @@
     if (!booted) return;
     global.setTimeout(function () {
       CX.scroll.resize();
-      if (fromOpen && CX.scroll.showRightEdge) {
+      if (fromOpen && !routeId && CX.scroll.showRightEdge) {
         var box = CX.byId('explain');
         if (box) box.scrollTop = 0;
         CX.scroll.showRightEdge();
@@ -854,6 +822,11 @@
     var id = btn.getAttribute('data-id');
     if (action === 'enter-slow') {
       enterViewer(true);
+      CX.route.set('look');
+      return;
+    }
+    if (action === 'enter-free') {
+      enterViewer(true);
       return;
     }
     if (action === 'enter-quick') {
@@ -864,7 +837,7 @@
     }
     if (action === 'set-route') {
       closeMenu();
-      CX.route.set(id);
+      CX.route.set(id, btn.dataset.start);
       return;
     }
     if (action === 'route-clear') {
@@ -905,7 +878,7 @@
     }
     if (action === 'open-marker') {
       var marked = stopById(id);
-      if (marked && CX.popover) CX.popover.open(marked, false);
+      if (marked) CX.route.set(marked.route, marked.id);
       return;
     }
     if (action === 'close-popover') {
@@ -936,6 +909,7 @@
     }
     if (action === 'seek-task') {
       closeMenu();
+      if (routeId) CX.route.set('');
       CX.guide.openNextTask();
       return;
     }
@@ -951,6 +925,11 @@
       }
       return;
     }
+    if (routeId && action.indexOf('zoom-') === 0) {
+      closeMenu();
+      CX.reader.zoom(action === 'zoom-in' ? 1.3 : action === 'zoom-out' ? 1/1.3 : 0);
+      return;
+    }
     if (action === 'zoom-in') {
       CX.scroll.zoomBy(1.25);
       return;
@@ -964,6 +943,7 @@
       return;
     }
     if (action === 'open-quiz') {
+      closeMenu();
       closeMenu();
       CX.quiz.start();
       return;
@@ -981,6 +961,7 @@
       return;
     }
     if (action === 'retry-quiz') {
+      closeMenu();
       CX.quiz.start();
       return;
     }
@@ -1022,12 +1003,17 @@
       CX.hotspots = all[1];
       CX.manifest = all[2];
       var note = CX.byId('open-note');
-      if (note && CX.content.meta) note.textContent = CX.content.meta.exhibition || '';
+      if (note && CX.content.meta) {
+        var text = (CX.content.meta.exhibition || '').replace(/\s*·\s*/,' · ');
+        note.textContent = text.split(' · ')[0];
+        if(text.includes(' · ')){note.appendChild(document.createElement('br'));note.appendChild(document.createTextNode(text.split(' · ')[1]));}
+      }
       var lead = CX.byId('quick-lead');
       if (lead && CX.content.ui && CX.content.ui.quickLead) lead.textContent = CX.content.ui.quickLead;
       var draft = CX.byId('draft-note');
       if (draft && CX.content.meta) draft.textContent = CX.content.meta.draftNotice || '';
       buildRoutes();
+      CX.reader.init();
       buildExplain();
       buildQuick();
       CX.scroll.init();
@@ -1037,6 +1023,8 @@
       updateSeals();
       booted = true;
       startUnroll();
+      var key=location.hash.slice(1), initial=stopById(key);
+      if (initial){enterViewer(true);CX.route.set(initial.route,initial.id);}
     }).catch(function () {
       var fail = CX.byId('load-fail');
       if (fail) {

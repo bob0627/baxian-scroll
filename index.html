@@ -4,9 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f3ead8">
-  <title>八十七神仙卷 · 排队预习</title>
+  <title>八十七神仙卷 · 排队预习 · V7.2</title>
   <link rel="icon" href="images/icon.svg">
   <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/reader.css">
 </head>
 <body>
   <div id="app">
@@ -25,6 +26,7 @@
           <div class="open-actions">
             <button type="button" class="primary" data-action="enter-slow">排队慢慢看</button>
             <button type="button" data-action="enter-quick">现场速览</button>
+            <button type="button" class="open-free" data-action="enter-free">自由展卷</button>
           </div>
           <p id="open-note" class="open-note"></p>
         </div>
@@ -96,13 +98,36 @@
           </div>
         </div>
       </div>
+      <section id="reader" aria-label="手卷导览" hidden>
+        <header class="rd-head">
+          <button data-action="toggle-menu">目录</button>
+          <label class="rd-picker"><span id="rd-progress"></span><select id="rd-list" aria-label="跳到其他讲解"></select></label>
+          <button data-action="route-clear">自由看</button>
+        </header>
+        <div id="rd-map">
+          <div id="rd-mini"><img alt="画心全卷，自右向左展开"><span id="rd-vp"></span><span id="rd-lords"></span></div>
+          <div id="rd-bands"></div>
+        </div>
+        <div id="rd-picture"><canvas id="rd-canvas" role="img"></canvas></div>
+        <aside id="rd-read">
+          <div id="rd-tools"><button id="rd-hint"></button><button id="rd-zoomout" aria-label="缩小">−</button><button id="rd-reset">复位</button><button id="rd-zoomin" aria-label="放大">＋</button><button id="rd-clean">净画</button></div>
+          <article id="rd-body" tabindex="0">
+            <h2 id="rd-title" aria-live="polite"></h2>
+            <div id="rd-options"></div>
+            <div id="rd-copy"></div>
+          </article>
+          <footer><button data-action="route-prev" id="rd-prev">上一讲</button><button id="rd-next" class="primary" data-action="route-next">下一讲</button></footer>
+        </aside>
+        <button id="rd-return" hidden>回到讲解</button>
+      </section>
       <div id="menu-panel" class="menu-panel" hidden>
         <div class="menu-head">
           <p>目录</p>
           <button type="button" data-action="toggle-menu">关闭</button>
         </div>
-        <p class="menu-note">选一条路线，画面移到那一处并打开说明。不选则自由看，四种颜色的点都在。</p>
+        <p class="menu-note">选一条路线跟着看，也可以回到卷上自由浏览。点导览顶部的标题，可跳到任意一讲。</p>
         <div id="route-buttons" class="route-buttons"></div>
+        <div id="rd-chapters"></div>
         <p id="seal-progress" class="seal-progress"></p>
         <div id="seal-dots" class="seal-dots"></div>
         <div class="menu-actions">
@@ -178,6 +203,7 @@
   <script src="js/scroll.js"></script>
   <script src="js/guide.js"></script>
   <script src="js/quiz.js"></script>
+  <script src="js/reader.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

@@ -19,7 +19,7 @@
   var guideVisual = { dim: false, focusIds: [], labels: false, segmentId: null };
   var labelNodes = {};
   var built = false;
-  var autoMode = true;
+  var autoMode = false;
   var autoRate = 14;
   var autoHold = 0;
   var autoLast = 0;
@@ -102,7 +102,12 @@
     animating = true;
     var start = { k: camera.k, tx: camera.tx, ty: camera.ty };
     var goal = clampTarget(target);
-    var dur = CX.reducedMotion() ? 1 : (ms || 780);
+    var shift = Math.abs((stage.clientWidth / 2 - start.tx) / start.k -
+      (stage.clientWidth / 2 - goal.tx) / goal.k) * start.k;
+    if (CX.reducedMotion() || shift > stage.clientWidth * 0.62) {
+      camera = goal; animating = false; apply(); return;
+    }
+    var dur = ms || 780;
     var t0 = CX.now();
     function frame(now) {
       if (token !== animToken) return;
@@ -406,7 +411,7 @@
     var levels = CX.manifest.levels;
     var active = 0;
     for (var i = 0; i < levels.length; i++) {
-      if (screenPerLevelPixel(levels[i]) >= 0.72) active = i;
+      if (screenPerLevelPixel(levels[i]) * Math.min(devicePixelRatio || 1, 3) >= 0.64) active = i;
     }
     for (var j = 0; j < levels.length; j++) {
       var level = levels[j];
@@ -1409,6 +1414,12 @@
       startAuto();
     },
     resize: resize,
+    locate: function(x,y) {
+      cancelAnim(); inertia = null;
+      var k = limits().fitH;
+      camera = { k:k, tx:stage.clientWidth/2 - (colophonW + x)*k, ty:0 };
+      apply();
+    },
     frameNorm: frameNorm,
     fitHeight: fitHeight,
     showRightEdge: showRightEdge,
