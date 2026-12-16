@@ -1037,10 +1037,11 @@
   function updateMarkers() {
     var host=CX.byId('markers');
     if(!host)return;
-    var w=stage.clientWidth,h=stage.clientHeight-CX.byId('scrub').offsetHeight, placed=[];
+    var w=stage.clientWidth,h=stage.clientHeight, placed=[];
+    var topBar=(CX.byId('scrub')||{}).offsetHeight||0;
     for(const btn of host.children){
       const pt=stagePoint(+btn.dataset.x,+btn.dataset.y);
-      const inside=pt.x>=10&&pt.x<w-10&&pt.y>=10&&pt.y<h-8&&
+      const inside=pt.x>=10&&pt.x<w-10&&pt.y>=topBar+10&&pt.y<h-8&&
         !placed.some(p=>Math.hypot(p.x-pt.x,p.y-pt.y)<38);
       btn.hidden=!inside;
       if(!inside)continue;

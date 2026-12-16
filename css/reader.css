@@ -187,3 +187,43 @@ button:focus-visible{outline:2px solid #973927;outline-offset:-2px}
 #menu-panel .menu-note{white-space:nowrap}
 #menu-panel #btn-dots{white-space:nowrap;letter-spacing:0.04em;font-size:13px}
 /* ===== end dots & menu fixes ===== */
+
+/* ===== v7.6 top bar: 目录 + minimap moved to top (local preview) ===== */
+#screen-viewer{
+ --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);
+ --sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px);
+ --topbar:calc(var(--bar) + var(--sat));
+}
+#screen-viewer #scrub{
+ top:0;bottom:auto;
+ height:var(--topbar);
+ padding:calc(5px + var(--sat)) max(9px,var(--sar)) 5px max(9px,var(--sal));
+ border-top:0;border-bottom:1px solid #a0784f88;
+}
+#screen-viewer #menu-btn{flex:0 0 auto;white-space:nowrap;min-height:0}
+@media (orientation:portrait) and (max-width:600px){
+ #screen-viewer #scrub{padding-right:calc(95px + var(--sar))}
+}
+@media (orientation:landscape) and (max-height:510px){
+ #screen-viewer #scrub{padding-right:calc(95px + var(--sar))}
+}
+#screen-viewer #reader{bottom:calc(12px + var(--sab))}
+@media (orientation:landscape){
+ #screen-viewer #reader{bottom:calc(10px + var(--sab))}
+}
+@media (max-height:510px){
+ #screen-viewer #reader{bottom:calc(6px + var(--sab))}
+}
+.task-float{bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+.has-route .task-float{bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+.toast{bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+#screen-viewer .route-bar{top:calc(var(--topbar,0px) + 6px)}
+#screen-viewer #menu-panel.menu-panel{
+ top:calc(var(--topbar) + 8px);bottom:auto;
+ left:calc(8px + var(--sal));
+ max-height:calc(100% - var(--topbar) - var(--sab) - 16px);
+}
+@media (max-height:510px){
+ #screen-viewer #menu-panel.menu-panel{top:calc(var(--topbar) + 6px)}
+}
+/* ===== end v7.6 top bar ===== */
