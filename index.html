@@ -4,33 +4,38 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f3ead8">
-  <title>八十七神仙卷 · 排队预习 · V7.6</title>
+  <title>八十七神仙卷 · 排队预习 · V7.7</title>
   <link rel="icon" href="images/icon.svg">
   <link rel="stylesheet" href="css/app.css">
   <link rel="stylesheet" href="css/reader.css">
+  <link rel="stylesheet" href="css/cover.css">
 </head>
 <body>
   <div id="app">
     <p id="load-fail" class="load-fail" hidden></p>
 
-    <section id="screen-open" class="screen" data-screen="open">
-      <div class="open-layout">
-        <div id="open-main" class="open-main">
-          <div id="unroll" class="unroll">
-            <div class="roller" aria-hidden="true"></div>
-            <div id="unroll-window" class="unroll-window">
-              <img id="unroll-img" alt="八十七神仙卷全卷缩图" src="images/scroll/preview.webp">
+    <section id="screen-open" class="screen cover-b" data-screen="open">
+      <div class="open-layout cb-layout">
+        <div class="cb-frame" aria-hidden="true"></div>
+        <header class="cb-head">
+          <h1 class="cb-title"><img src="images/cover/title-calligraphy.webp" alt="八十七神仙卷"></h1>
+        </header>
+        <div class="cb-scroll" aria-hidden="true">
+          <div class="roller cb-roller"></div>
+          <div class="cb-window">
+            <div class="cb-track">
+              <img src="images/cover/strip.webp" alt="">
             </div>
-            <div class="roller" aria-hidden="true"></div>
           </div>
+          <div class="roller cb-roller"></div>
+        </div>
+        <div id="open-main" class="open-main cb-foot">
           <div class="open-actions">
-            <button type="button" class="primary" data-action="enter-slow">排队慢慢看</button>
-            <button type="button" data-action="enter-quick">现场速览</button>
-            
+            <button type="button" class="primary" data-action="enter-slow" aria-label="排队慢慢看"><span>漫赏</span></button>
+            <button type="button" data-action="enter-quick" aria-label="现场速览"><span>速览</span></button>
           </div>
           <p id="open-note" class="open-note"></p>
         </div>
-        <h1 class="vert-title">八十七神仙卷<span class="sep">·</span>排队预习</h1>
       </div>
     </section>
 
