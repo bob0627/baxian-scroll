@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f3ead8">
-  <title>八十七神仙卷 · 排队预习 · V7.4</title>
+  <title>八十七神仙卷 · 排队预习 · V7.5</title>
   <link rel="icon" href="images/icon.svg">
   <link rel="stylesheet" href="css/app.css">
   <link rel="stylesheet" href="css/reader.css">
@@ -110,23 +110,19 @@
       <div id="menu-panel" class="menu-panel" hidden>
         <div class="menu-head">
           <p>目录</p>
-          <button type="button" data-action="toggle-menu">关闭</button>
+          <button type="button" data-action="toggle-menu" aria-label="关闭">×</button>
         </div>
-        <p class="menu-note">拖动画卷，轻点小圆点读画中故事。选择路线可连续阅读，点画面空白处收起。</p>
+        
         <div id="route-buttons" class="route-buttons"></div>
         <div id="rd-chapters"></div>
         <div id="viewer-top" class="browse-controls">
-          <button id="btn-auto" data-action="toggle-auto">手动</button>
+          <button id="btn-auto" data-action="toggle-auto">自动</button>
           <button id="btn-speed" data-action="cycle-speed">慢</button>
-          <button id="btn-dots" data-action="toggle-dots">显示圆点</button>
+          <button id="btn-dots" data-action="toggle-dots">隐藏提示点</button>
         </div>
         <p id="seal-progress" class="seal-progress"></p>
         <div id="seal-dots" class="seal-dots"></div>
         <div class="menu-actions">
-          <button type="button" data-action="back">返回</button>
-          <button type="button" data-action="route-clear">自由浏览</button>
-          <button type="button" data-action="seek-task" id="btn-seek">去找一找</button>
-          <button type="button" data-action="enter-quick">现场速览</button>
           <button type="button" data-action="open-quiz" id="btn-card">领取神仙卡</button>
         </div>
       </div>

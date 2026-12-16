@@ -100,13 +100,13 @@
     var dotsBtn = CX.byId('btn-dots');
     if (autoBtn) {
       var on = CX.scroll.autoOn();
-      autoBtn.textContent = on ? '停止展卷' : '自动展卷';
+      autoBtn.textContent = on ? '停止' : '自动';
       autoBtn.classList.toggle('is-on', on);
     }
     if (speedBtn) speedBtn.textContent = CX.scroll.speedLabel()+'速';
     if (dotsBtn) {
       var dots = CX.scroll.dotsOn();
-      dotsBtn.textContent = dots ? '隐藏圆点' : '显示圆点';
+      dotsBtn.textContent = dots ? '隐藏提示点' : '显示提示点';
       dotsBtn.classList.toggle('is-on', dots);
     }
   }

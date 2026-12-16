@@ -5,7 +5,7 @@
     "draftNotice": "",
     "exhibition": "中国美术馆「悲鸿生命」· 原作陈列至 2026年12月25日",
     "portraitHint": "横屏观看效果更好",
-    "version": "7.4",
+    "version": "7.5",
     "credits": "鉴赏部分参考专家《百家讲坛·如飞如动》，观察提示与取景为本导览设计。断代与人物身份有不同说法。"
   },
   "segments": [
@@ -1700,22 +1700,22 @@
   "routes": [
     {
       "id": "life",
-      "label": "身世路线",
+      "label": "坎坷身世",
       "color": "#a33b32"
     },
     {
       "id": "look",
-      "label": "鉴赏路线",
+      "label": "专家鉴赏",
       "color": "#2a3f66"
     },
     {
       "id": "myth",
-      "label": "神话路线",
+      "label": "神仙队伍",
       "color": "#8d5a2b"
     },
     {
       "id": "date",
-      "label": "年代路线",
+      "label": "年代疑点",
       "color": "#2c6b52"
     }
   ],
