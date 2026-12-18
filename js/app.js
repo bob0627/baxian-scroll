@@ -76,6 +76,15 @@
     if (CX.scroll && CX.scroll.holdAuto) CX.scroll.holdAuto('menu', false);
   }
 
+  // menu-panel-outside-close: tap anywhere outside menu to auto-hide
+  document.addEventListener('pointerdown', function (e) {
+    var panel = CX.byId('menu-panel');
+    if (!panel || panel.hidden) return;
+    if (panel.contains(e.target)) return;
+    if (e.target.closest && e.target.closest('[data-action="toggle-menu"]')) return;
+    closeMenu();
+  }, true);
+
   function syncChrome() {
     if (!CX.scroll || !CX.scroll.autoOn) return;
     var autoBtn = CX.byId('btn-auto');
