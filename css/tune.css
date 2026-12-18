@@ -1,0 +1,21 @@
+
+/* ===== v7.8 rec: 「记下」按钮（仅 ?edit=1 时由 js/tune.js 生成）===== */
+.rec-btn{font:14px/1.2 -apple-system,"PingFang SC","Helvetica Neue",sans-serif;color:#5a2c1c;background:rgba(250,244,230,.94);
+  border:1px solid #8a6842aa;border-radius:14px;padding:5px 11px;box-shadow:0 2px 8px #2c160d2a;white-space:nowrap}
+.rec-btn[hidden]{display:none!important}
+#rec-entry-group{position:fixed;z-index:60;left:8px;top:calc(52px + env(safe-area-inset-top,0px));display:flex;gap:6px;align-items:center}
+#rec-entry-group[hidden]{display:none}
+#rec-copy{font-size:13px;opacity:.9}
+#rec-bar #rec-copy{padding:4px 9px}
+#rec-json{position:fixed;z-index:60;left:8px;top:calc(118px + env(safe-area-inset-top,0px));width:min(300px,calc(100vw - 16px));box-sizing:border-box;font:11px/1.3 ui-monospace,Menlo,monospace;-webkit-user-select:text;user-select:text}
+#rec-json[hidden]{display:none}
+#rec-bar{display:flex;align-items:center;justify-content:flex-end;gap:6px;padding:5px 10px 0;flex-shrink:0}
+#rec-bar[hidden]{display:none}
+.rd-head .rec-btn{font-size:13px;padding:3px 9px;margin-left:3px;box-shadow:none}
+.rd-head .rec-dot{background:#a33b32;color:#fff6e6;border-color:#a33b32}
+#rec-mark{font-size:11px;color:#a33b32;white-space:nowrap;margin-left:4px}
+#rec-mark[hidden]{display:none}
+#reader.rec-collapsed{height:auto!important}
+#reader.rec-collapsed #rd-body{display:none}
+#rec-count{position:fixed;z-index:60;right:8px;top:calc(52px + env(safe-area-inset-top,0px));font:12px/1.2 -apple-system,"PingFang SC",sans-serif;color:#5a2c1c;background:rgba(250,244,230,.9);border:1px solid #8a684288;border-radius:12px;padding:4px 9px;pointer-events:none}
+#rec-count[hidden]{display:none}

@@ -16,7 +16,7 @@ button:focus-visible{outline:2px solid #973927;outline-offset:-2px}
 #markers .marker:before{animation:none;width:10px;height:10px;margin:-5px 0 0 -5px;opacity:1;background:rgba(255,247,215,.73);box-shadow:0 0 0 1px #6b412e85,0 0 0 4px #fff7dc31,0 1px 5px #28170785}
 #markers .marker:after{display:none}
 #markers .marker:is(:hover,:focus-visible):before{background:#fff8dc;box-shadow:0 0 0 2px #fff4db9e,0 0 0 6px #f9e8bf49}
-.reading #markers,.is-finding #markers{display:none}
+.reading #markers{display:none}
 #veil{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
 #reader{position:absolute;z-index:15;left:50%;transform:translateX(-50%);bottom:calc(var(--bar) + 9px);width:min(760px,calc(100% - 24px));height:clamp(170px,27vh,252px);display:flex;flex-direction:column;overflow:hidden;color:#2c2017;background:rgba(250,239,216,.74);border:1px solid #88633780;box-shadow:0 3px 16px #2c160d25,inset 0 0 0 3px #fff8e833;backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);border-radius:3px}
 .rd-head{display:flex;align-items:center;gap:4px;flex-shrink:0;margin:0 12px;padding:5px 0 4px;border-bottom:1px solid var(--rule)}
@@ -68,7 +68,6 @@ button:focus-visible{outline:2px solid #973927;outline-offset:-2px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
-#seal-progress,#seal-dots{display:none!important}
 
 #rd-chapters{display:none!important}
 
@@ -214,8 +213,6 @@ button:focus-visible{outline:2px solid #973927;outline-offset:-2px}
 @media (max-height:510px){
  #screen-viewer #reader{bottom:calc(6px + var(--sab))}
 }
-.task-float{bottom:calc(16px + env(safe-area-inset-bottom,0px))}
-.has-route .task-float{bottom:calc(16px + env(safe-area-inset-bottom,0px))}
 .toast{bottom:calc(18px + env(safe-area-inset-bottom,0px))}
 #screen-viewer .route-bar{top:calc(var(--topbar,0px) + 6px)}
 #screen-viewer #menu-panel.menu-panel{

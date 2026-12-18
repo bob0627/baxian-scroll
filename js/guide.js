@@ -1,16 +1,11 @@
 (function (global) {
   'use strict';
   var CX = global.CX;
-  var KEY = 'cx87-seals';
   var index = -1;
   var mode = 'off';
-  var task = null;
-  var taskReturn = 'free';
-  var seals = {};
   var advancing = false;
   var playingId = '';
   var syncing = false;
-  var skipped = {};
 
   function isPortrait() {
     return global.innerHeight >= global.innerWidth;
@@ -32,66 +27,13 @@
     return (CX.content && CX.content.stops) || [];
   }
 
-  function tasks() {
-    return (CX.content && CX.content.tasks) || [];
-  }
-
-  function taskById(id) {
-    var list = tasks();
-    for (var i = 0; i < list.length; i++) {
-      if (list[i].id === id) return list[i];
-    }
-    return null;
-  }
-
-  function persist() {
-    try {
-      global.localStorage.setItem(KEY, JSON.stringify(Object.keys(seals)));
-    } catch (err) { /* ignore */ }
-    CX.emit('seals');
-  }
-
-  function loadSeals() {
-    seals = {};
-    try {
-      var raw = global.localStorage.getItem(KEY);
-      var ids = raw ? JSON.parse(raw) : [];
-      if (ids && ids.length) {
-        for (var i = 0; i < ids.length; i++) seals[ids[i]] = true;
-      }
-    } catch (err) { seals = {}; }
-    var list = tasks();
-    for (var t = 0; t < list.length; t++) {
-      if (!seals[list[t].id]) continue;
-      var hot = CX.hotspotById(list[t].targetId);
-      if (hot) CX.scroll.placeSeal(hot, list[t].seal, false);
-    }
-    CX.emit('seals');
-  }
-
-  function count() {
-    var n = 0;
-    for (var k in seals) {
-      if (Object.prototype.hasOwnProperty.call(seals, k) && seals[k]) n += 1;
-    }
-    return n;
-  }
-
-  function setTask(prompt) {
-    var box = CX.byId('task-float');
-    var text = CX.byId('task-prompt');
+  function setTask() {
     var viewer = CX.byId('screen-viewer');
-    if (text) text.textContent = prompt || '';
-    if (box) box.hidden = !prompt;
-    if (viewer) {
-      viewer.classList.toggle('is-guiding', mode === 'narrate');
-      viewer.classList.toggle('is-finding', mode === 'find');
-    }
+    if (viewer) viewer.classList.toggle('is-guiding', mode === 'narrate');
   }
 
   function showIdle() {
     mode = 'off';
-    task = null;
     playingId = '';
     CX.scroll.clearGuideVisual();
     setTask('');
@@ -107,7 +49,6 @@
     }
     index = i;
     mode = 'narrate';
-    task = null;
     advancing = false;
     var stop = list[i];
     CX.scroll.setGuideVisual({
@@ -125,91 +66,11 @@
     if (advancing) return;
     var stop = stops()[index];
     if (!stop) return;
-    if (stop.taskAfter && !seals[stop.taskAfter]) {
-      openTask(taskById(stop.taskAfter), 'guide');
-      return;
-    }
     showStop(index + 1);
   }
 
-  function openTask(item, ret) {
-    if (!item) {
-      if (ret === 'guide') showStop(index + 1);
-      return;
-    }
-    task = item;
-    taskReturn = ret;
-    mode = 'find';
-    // Put the task's target figure at the horizontal centre (portrait first), keeping fit-height zoom.
-    var target = CX.hotspotById(item.targetId);
-    if (target) {
-      var tc = CX.hotspotCenter(target);
-      CX.scroll.panTo(CX.scroll.stopNorm({ focus: { cx: tc.x, cy: tc.y } }).x, true);
-    } else {
-      var seg = CX.segmentById(item.segmentId);
-      if (seg) CX.scroll.panTo(CX.scroll.stopNorm({ focus: seg.focus }).x, true);
-    }
-    CX.scroll.clearGuideVisual();
-    if (CX.popover) CX.popover.close(true);
-    setTask(item.prompt);
-  }
-
-  function nextOpen() {
-    var list = tasks();
-    for (var i = 0; i < list.length; i++) {
-      if (!seals[list[i].id] && !skipped[list[i].id]) return list[i];
-    }
-    return null;
-  }
-
-  function succeed() {
-    if (!task) return;
-    seals[task.id] = true;
-    var hot = CX.hotspotById(task.targetId);
-    if (hot) CX.scroll.placeSeal(hot, task.seal, true);
-    persist();
-    var done = task;
-    var ret = taskReturn;
-    task = null;
-    setTask((ui().found || '找到了') + ' · ' + done.prompt);
-    global.setTimeout(function () {
-      if (ret === 'guide') showStop(index + 1);
-      else showIdle();
-    }, 900);
-  }
-
-  function miss() {
-    var note = CX.byId('tap-note');
-    if (!note) return;
-    note.hidden = false;
-    note.textContent = ui().miss || '再看看';
-    global.setTimeout(function () { note.hidden = true; }, 800);
-  }
-
-  // The flute hotspot (smaller) overlaps the pipa polygon, so the plain hit test returns
-  // 'flute' on much of the pipa player. During the pipa task only, a tap inside the pipa
-  // hotspot that lies on the pipa player's side (right of x 0.289 of the painting) counts.
-  var PIPA_SIDE_MIN_X = 0.289;
-  function onPipaPlayer(info) {
-    var pipa = CX.hotspotById('pipa');
-    var painting = CX.byId('painting');
-    if (!pipa || !painting) return false;
-    var r = painting.getBoundingClientRect();
-    if (!r.width || !r.height) return false;
-    var ix = (info.clientX - r.left) / r.width;
-    var iy = (info.clientY - r.top) / r.height;
-    if (ix < PIPA_SIDE_MIN_X) return false;
-    return CX.pointInHotspot(pipa, ix, iy, 1.18);
-  }
-
   CX.on('tap', function (info) {
-    if (mode === 'find' && task) {
-      if (info.hotspot && info.hotspot.id === task.targetId) succeed();
-      else if (task.targetId === 'pipa' && onPipaPlayer(info)) succeed();
-      else miss();
-      return;
-    }
-    if (mode !== 'find' && CX.popover && CX.popover.isOpen()) {
+    if (CX.popover && CX.popover.isOpen()) {
       var hit = info.target;
       if (hit && hit.closest && hit.closest('.popover, .marker')) return;
       CX.popover.close();
@@ -228,7 +89,7 @@
     index: function () { return index; },
     go: function (i) { showStop(i); },
     highlightOnly: function (i) {
-      if (mode === 'narrate' || mode === 'find') return;
+      if (mode === 'narrate') return;
       if (CX.route && CX.route.active && CX.route.active()) return;
       var list = stops();
       if (i < 0 || i >= list.length) return;
@@ -241,7 +102,7 @@
       });
     },
     preview: function (i) {
-      if (mode === 'narrate' || mode === 'find' || syncing) return;
+      if (mode === 'narrate' || syncing) return;
       var list = stops();
       if (i < 0 || i >= list.length) return;
       index = i;
@@ -264,7 +125,8 @@
     beginSync: function () { syncing = true; },
     endSync: function () { syncing = false; },
     init: function () {
-      loadSeals();
+      // v7.8: the seal-hunt game is gone; drop its old saved progress.
+      try { global.localStorage.removeItem('cx87-seals'); } catch (err) { /* ignore */ }
       showIdle();
     },
     start: function () {
@@ -280,7 +142,6 @@
       }
     },
     next: function () {
-      if (mode === 'find') return;
       if (index < 0) showStop(0);
       else showStop(index + 1);
     },
@@ -294,35 +155,7 @@
     resume: function () {
       if (index < 0) showStop(0);
       else showStop(index);
-    },
-    skipTask: function () {
-      if (task) skipped[task.id] = true;
-      var ret = taskReturn;
-      task = null;
-      if (ret === 'guide') {
-        showStop(index + 1);
-        return;
-      }
-      var nxt = nextOpen();
-      if (nxt) openTask(nxt, 'free');
-      else showIdle();
-    },
-    openNextTask: function () {
-      var item = nextOpen();
-      if (!item) {
-        skipped = {};
-        item = nextOpen();
-      }
-      if (!item) return false;
-      openTask(item, 'free');
-      return true;
     }
   };
 
-  CX.seals = {
-    count: count,
-    total: function () { return tasks().length; },
-    hasAll: function () { return count() >= tasks().length && tasks().length > 0; },
-    map: function () { return seals; }
-  };
 })(window);

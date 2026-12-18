@@ -4,11 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f3ead8">
-  <title>八十七神仙卷 · 排队预习 · V7.7</title>
+  <title>八十七神仙卷 · 排队预习 · V7.8</title>
   <link rel="icon" href="images/icon.svg">
   <link rel="stylesheet" href="css/app.css">
   <link rel="stylesheet" href="css/reader.css">
   <link rel="stylesheet" href="css/cover.css">
+  <link rel="stylesheet" href="css/tune.css">
 </head>
 <body>
   <div id="app">
@@ -49,7 +50,6 @@
             <svg id="overlay"></svg>
             <svg id="spot" class="spot" aria-hidden="true" focusable="false"></svg>
             <div id="wind-veil" class="wind-veil" hidden aria-hidden="true"></div>
-            <div id="seals"></div>
           </div>
           <div id="frontis" class="mount mount-front"></div>
           <div class="roller roller-end roller-right" aria-hidden="true"></div>
@@ -57,7 +57,6 @@
         <div id="labels" class="labels"></div>
         <div id="markers" class="markers"></div>
         <div id="tour-dots" class="tour-dots" aria-hidden="false"></div>
-        <p id="tap-note" class="tap-note" hidden></p>
         <canvas id="veil" aria-hidden="true" hidden></canvas>
         <div id="route-bar" class="route-bar" hidden>
           <button type="button" data-action="route-prev">上一处</button>
@@ -85,10 +84,6 @@
             </div>
           </div>
           <div class="popover-roller" aria-hidden="true"></div>
-        </div>
-        <div id="task-float" class="task-float" hidden>
-          <p id="task-prompt"></p>
-          <button type="button" data-action="skip-task">跳过</button>
         </div>
         <div id="scrub" class="scrub">
           <button id="menu-btn" data-action="toggle-menu">目录</button>
@@ -125,8 +120,6 @@
           <button id="btn-speed" data-action="cycle-speed">慢</button>
           <button id="btn-dots" data-action="toggle-dots">隐藏提示点</button>
         </div>
-        <p id="seal-progress" class="seal-progress"></p>
-        <div id="seal-dots" class="seal-dots"></div>
         <div class="menu-actions">
           <button type="button" data-action="open-quiz" id="btn-card">领取神仙卡</button>
         </div>
@@ -187,6 +180,7 @@
   <script src="data/content.js"></script>
   <script src="data/hotspots.js"></script>
   <script src="data/manifest.js"></script>
+  <script src="js/tune.js"></script>
   <script src="js/util.js"></script>
   <script src="js/save.js"></script>
   <script src="js/scroll.js"></script>

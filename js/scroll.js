@@ -20,7 +20,8 @@
   var labelNodes = {};
   var built = false;
   var autoMode = false;
-  var autoRate = 14;
+  function slowRate() { return (CX.tune && CX.tune.get().slowSpeed) || 14; }
+  var autoRate = (CX.tune && CX.tune.get().slowSpeed) || 14;
   var autoHold = 0;
   var autoLast = 0;
   var autoStarted = false;
@@ -30,13 +31,41 @@
   var dotsVisible = true;
   var vel = { x: 0, y: 0, t: 0 };
 
+  // v7.8: the top bar (目录 + minimap, incl. safe area) is excluded from the viewing area.
+  function topInset() {
+    var bar = CX.byId('scrub');
+    if (!bar || !stage) return 0;
+    var b = bar.getBoundingClientRect().bottom - stage.getBoundingClientRect().top;
+    return b > 0 && b < (stage.clientHeight || 1) * 0.5 ? b : 0;
+  }
+
+  // v7.8: normal viewing scale leaves margins above and below the painting band.
+  function baseFrac(sw, sh) {
+    // v7.8 edit: fractions live in the single config object in js/tune.js (CX.tune).
+    if (CX.tune) return CX.tune.entryFrac(sw, sh);
+    if (sh >= sw) return 0.4933;    // portrait phone (was 0.74)
+    if (sh < 520) return 0.56;      // landscape phone: little height to spare (was 0.84)
+    return 0.5333;                  // desktop / tablet (was 0.8)
+  }
+
+  // Centre a painting of scale k vertically in the space below the top bar.
+  function midTy(k) {
+    var sh = stage.clientHeight || 1;
+    var top = topInset();
+    var dy = CX.tune && CX.tune.entryShift ? CX.tune.entryShift(stage.clientWidth || 1, sh) * Math.max(40, sh - top) : 0;
+    return top + (sh - top - worldH * k) / 2 + dy;
+  }
+
   function limits() {
     var sh = stage.clientHeight || 1;
     var sw = stage.clientWidth || 1;
-    var fitH = sh / worldH;
+    var avail = Math.max(40, sh - topInset());
+    var fitH = avail * baseFrac(sw, sh) / worldH;
     var fitW = sw / worldW;
+    // v7.8 rec: in edit mode, or once framings were recorded, allow zooming out well below the entry scale.
+    var loose = CX.tune && (CX.tune.edit || CX.tune.hasFrames());
     return {
-      min: Math.min(fitH, fitW) * 0.96,
+      min: Math.min(fitH, fitW) * (loose ? 0.3 : 0.96),
       max: Math.max(fitH * 7, 1.2),
       fitH: fitH
     };
@@ -56,8 +85,20 @@
     if(readerSpace) sh=readerSpace;
     if (ww <= sw) tx = (sw - ww) / 2;
     else tx = CX.clamp(tx, sw - ww - slack, slack);
-    if (hh <= sh) ty = readerSpace ? CX.clamp(ty, 0, sh-hh) : (sh-hh)/2;
-    else ty = CX.clamp(ty, sh - hh - slack, slack);
+    if (readerSpace) {
+      if (hh <= sh) ty = CX.clamp(ty, 0, sh - hh);
+      else ty = CX.clamp(ty, sh - hh - slack, slack);
+    } else {
+      var top = topInset();
+      var shift = CX.tune && CX.tune.entryShift ? CX.tune.entryShift(sw, stage.clientHeight || 1) : 0;
+      if (hh <= sh - top && CX.tune && CX.tune.edit) {
+        // edit mode: allow moving the painting vertically by hand
+        ty = CX.clamp(ty, top - hh * 0.7, sh - hh * 0.3);
+      } else if (hh <= sh - top && shift) {
+        ty = CX.clamp(top + (sh - top - hh) / 2 + shift * (sh - top), top - hh * 0.7, sh - hh * 0.3);
+      } else if (hh <= sh - top) ty = top + (sh - top - hh) / 2;
+      else ty = CX.clamp(ty, sh - hh, top);
+    }
     return { k: k, tx: tx, ty: ty };
   }
 
@@ -98,7 +139,7 @@
     animating = false;
   }
 
-  function animateTo(target, ms) {
+  function animateTo(target, ms, smooth) {
     cancelAnim();
     var token = animToken;
     animating = true;
@@ -106,7 +147,7 @@
     var goal = clampTarget(target);
     var shift = Math.abs((stage.clientWidth / 2 - start.tx) / start.k -
       (stage.clientWidth / 2 - goal.tx) / goal.k) * start.k;
-    if (CX.reducedMotion() || shift > stage.clientWidth * 0.62) {
+    if (CX.reducedMotion() || (!smooth && shift > stage.clientWidth * 0.62)) {
       camera = goal; animating = false; apply(); return;
     }
     var dur = ms || 780;
@@ -182,7 +223,7 @@
     var sh = stage.clientHeight;
     var tx = sw / 2 - cx * worldW * k;
     if (!keepCenter) tx = sw - paintingEdgeX() * worldW * k;
-    var ty = (sh - worldH * k) / 2;
+    var ty = midTy(k);
     animateTo({ k: k, tx: tx, ty: ty }, 640);
   }
 
@@ -193,7 +234,7 @@
     var k = lim.fitH;
     camera.k = k;
     camera.tx = Math.max(sw - paintingEdgeX() * worldW * k, sw/2 - 14050*k);
-    camera.ty = (sh - worldH * k) / 2;
+    camera.ty = midTy(k);
     camera = clampTarget(camera);
     apply();
   }
@@ -865,7 +906,7 @@
       if (tour.timer) { global.clearTimeout(tour.timer); tour.timer = 0; }
     }
 
-    if (e.target && e.target.closest && e.target.closest('button, a, input, .popover, .task-float, .route-bar, .menu-panel, .scrub, .viewer-top')) return;
+    if (e.target && e.target.closest && e.target.closest('button, a, input, .popover, .route-bar, .menu-panel, .scrub, .viewer-top')) return;
     if (stage.setPointerCapture) {
       try { stage.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
     }
@@ -934,6 +975,10 @@
     camera.ty = t2.ty;
     apply();
     if (drag.moved > 64) CX.emit('swipe', { distance: drag.moved });
+    if (CX.tune && CX.tune.edit && CX.tune.setLiveShift && !(CX.reader && CX.reader.space())) {
+      var shE = stage.clientHeight || 1, topE = topInset(), availE = Math.max(40, shE - topE);
+      CX.tune.setLiveShift(stage.clientWidth || 1, shE, (camera.ty + worldH * camera.k / 2 - (topE + availE / 2)) / availE);
+    }
   }
 
   function onPointerUp(e) {
@@ -1084,7 +1129,7 @@
     var target = clampTarget({
       k: k,
       tx: sw / 2 - x * worldW * k,
-      ty: (sh - worldH * k) / 2
+      ty: midTy(k)
     });
     if (animate) animateTo(target, 680);
     else {
@@ -1158,7 +1203,7 @@
     else k = CX.clamp(k, floor, lim.max);
     var ty;
     if (k <= lim.fitH * 1.001) {
-      ty = (sh - worldH * k) / 2;
+      ty = midTy(k);
     } else {
       var viewMidY = (viewTop + viewBot) / 2;
       ty = viewMidY - fcy * k;
@@ -1248,7 +1293,7 @@
     var sw = stage.clientWidth;
     var sh = stage.clientHeight;
     var tx = keepCenter ? (sw / 2 - cx * worldW * k) : (sw - paintingEdgeX() * worldW * k);
-    var ty = (sh - worldH * k) / 2;
+    var ty = midTy(k);
     cancelAnim();
     var t = clampTarget({ k: k, tx: tx, ty: ty });
     camera.k = t.k;
@@ -1382,6 +1427,10 @@
     },
     resize: resize,
     setReadingView: function(c){cancelAnim();inertia=null;camera={k:c.k,tx:c.tx,ty:c.ty};apply();},
+    // v7.8: eased camera move used by the content-aware dot focus (no jump-cut on long moves).
+    easeView: function(c, ms){inertia=null;animateTo({k:c.k,tx:c.tx,ty:c.ty}, ms||1000, true);},
+    topInset: function(){ return topInset(); },
+    midTy: function(k){ return midTy(k); },
 
     locate: function(x,y) {
       cancelAnim(); inertia = null;
@@ -1451,9 +1500,10 @@
       return autoMode;
     },
     cycleSpeed: function () {
-      autoRate = autoRate > 20 ? 14 : 36;
+      autoRate = autoRate > 20 ? slowRate() : 36;
       return autoRate > 20 ? '中' : '慢';
     },
+    slowSpeed: function () { autoRate = slowRate(); },
     speedLabel: function () { return autoRate > 20 ? '中' : '慢'; },
     dotsOn: function () { return dotsVisible; },
     showDots: function (on) {
@@ -1464,27 +1514,6 @@
     },
     cameraX: function () { return camera.tx; },
     imageWidth: function () { return imageW; },
-    placeSeal: function (hotspot, text, animate) {
-      var host = CX.byId('seals');
-      if (!host || !hotspot) return;
-      var existing = host.querySelector('[data-seal="' + hotspot.id + '"]');
-      if (existing) return;
-      var c = CX.hotspotCenter(hotspot);
-      var el = document.createElement('div');
-      el.className = 'seal' + (animate ? ' stamp' : '');
-      el.setAttribute('data-seal', hotspot.id);
-      el.textContent = text || '印';
-      el.style.left = (c.x * 100) + '%';
-      el.style.top = (c.y * 100) + '%';
-      var size = worldH * 0.085;
-      el.style.width = size + 'px';
-      el.style.height = size + 'px';
-      el.style.marginLeft = (-size / 2) + 'px';
-      el.style.marginTop = (-size / 2) + 'px';
-      el.style.fontSize = (worldH * 0.038) + 'px';
-      el.style.borderWidth = Math.max(3, worldH * 0.006) + 'px';
-      host.appendChild(el);
-    },
     segmentAt: segmentAt,
     snapshot: cameraSnapshot
   };

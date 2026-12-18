@@ -1,7 +1,7 @@
 (function (CX) {
 'use strict';
 const $=CX.byId, card=$('reader'), stage=$('stage'), shade=$('veil'), ctx=shade.getContext('2d');
-let pages=[],i=0,page,frame,marks=[],choice=-1,selected=-1,origin=null,first=-1,limit=0;
+let pages=[],i=0,page,frame,marks=[],choice=-1,selected=-1,origin=null,first=-1,limit=0,dotSession=false;
 const lords=[[5395,395,185,185],[10405,330,185,185],[12775,430,200,200]];
 // All positions use the same 21735 × 1500 image as the scroll viewer.
 const subjects={
@@ -12,6 +12,73 @@ const subjects={
  robe:[4880,738,442,519],ink:[5079,405,100,103]
 };
 function space(){return card.hidden?0:limit}
+// v7.8: content-aware camera for a tapped dot. pin.zoom = 'near' (detail: push in 1.4–2×),
+// 'far' (composition / group: pull back to 0.85×) or 'keep' (hold the browsing scale).
+// Scales are relative to the browsing camera at the moment of the tap (origin).
+// Which dot is showing: "stop.id" or "stop.id@step" for a dot on a later page of the stop.
+function dotKeyOf(){
+ const j0=pages.findIndex(p=>p.stop===page.stop);
+ const st=i-j0;
+ return CX.tune?CX.tune.dotKey(page.stop,st):(st?page.stop+'@'+st:page.stop);
+}
+function focusDot(pin){
+ const w=stage.clientWidth;
+ const tkey=dotKeyOf();
+ const recNow=CX.tune&&CX.tune.dotFrame?CX.tune.dotFrame(tkey):null;
+ // 从目录打开时没有点按镜头。已记下的取景仍按记录还原；没记下的保持原来的阅读取景。
+ if(!origin){
+   if(CX.tune&&CX.tune.edit&&CX.tune.setFocus){
+     const key=tkey, pg=page;
+     CX.tune.setFocus({key,pin,title:page.title,
+       replay(){ if(!card.hidden&&page===pg){ focusDot(pin); } }});
+   }
+   if(recNow&&pin){
+     const H=stage.clientHeight;
+     const k=recNow.s*w/1500;
+     const tx=w/2-(pin.x*21735+recNow.dx*1500)*k;
+     const ty=H/2-(pin.y*1500+recNow.dy*1500)*k;
+     CX.scroll.easeView({k,tx,ty},1000);
+   }
+   return;
+ }
+ const k0=origin.k;
+ const top=Math.min(CX.scroll.topInset(),limit*.3);
+ const vt=top+6,vb=limit-6,vh=Math.max(60,vb-vt);
+ const z=pin.zoom||'keep';
+ const box=marks.length?marks.reduce((s,[x,y,u,v])=>[Math.min(s[0],x-u),Math.min(s[1],y-v),Math.max(s[2],x+u),Math.max(s[3],y+v)],[1e9,1e9,-1e9,-1e9])
+   :[pin.x*21735-230,pin.y*1500-325,pin.x*21735+230,pin.y*1500+325];
+ const bw=Math.max(80,box[2]-box[0]),bh=Math.max(80,box[3]-box[1]);
+ const cx=(box[0]+box[2])/2,cy=(box[1]+box[3])/2;
+ let k=k0;
+ if(CX.tune&&CX.tune.edit){
+   const key=tkey, o0=origin, pg=page;
+   CX.tune.setFocus({key,pin,cls:typeof z==='number'?'数值':z,title:page.title,
+     replay(){ if(!card.hidden&&origin===o0&&page===pg){ focusDot(pin); } },
+     factor:k/k0, ratio(){return CX.scroll.snapshot().k/o0.k}});
+ }
+ const fitK=Math.min(w*.9/bw,vh*.92/bh)/k0;
+ if(CX.tune)k=k0*CX.tune.dotFactor(pin,tkey,fitK);
+ else if(typeof z==='number')k=k0*z;
+ else if(z==='near')k=k0*CX.clamp(fitK,1.4,2);
+ else if(z==='far')k=k0*.85;
+ let tx=w/2-cx*k,ty;
+ const rec=CX.tune&&CX.tune.dotFrame?CX.tune.dotFrame(tkey):null;
+ if(rec){
+   // v7.8 rec: recorded by hand. s = painting height / screen width; dx,dy = stage centre relative to the dot (painting heights).
+   const H=stage.clientHeight;
+   k=rec.s*w/1500;
+   tx=w/2-(pin.x*21735+rec.dx*1500)*k;
+   ty=H/2-(pin.y*1500+rec.dy*1500)*k;
+   CX.scroll.easeView({k,tx,ty},1000);
+   return;
+ }
+ if(1500*k<=vh)ty=vt+(vh-1500*k)/2;
+ else ty=CX.clamp((vt+vb)/2-cy*k,vb-1500*k,vt);
+ if(21735*k>w)tx=CX.clamp(tx,w-21735*k,0);
+ // Painting subjects never pull the mount / 引首 into view (same rule as route reading).
+ if(cx<14580&&14580*k>w)tx=Math.max(tx,w-14580*k);
+ CX.scroll.easeView({k,tx,ty},1000);
+}
 function illuminate(c){
  if(card.hidden||!page)return;
  const width=stage.clientWidth,height=stage.clientHeight;
@@ -43,18 +110,8 @@ function position(keep){
  const w=stage.clientWidth,h=stage.clientHeight;
  limit=Math.max(64,card.getBoundingClientRect().top-stage.getBoundingClientRect().top-6);
  const [a,b,r,t]=CX.content.frames[frame],cx=(a+r)/2,cy=(b+t)/2;
- const c=CX.scroll.snapshot();
- // Keep the camera exactly still on a dot tap when its subject is already in view.
- const fits=marks.every(([x,y,u,v])=> (x-u)*c.k+c.tx>=-3 && (x+u)*c.k+c.tx<=w+3 &&
-   (y-v)*c.k+c.ty>=-3 && (y+v)*c.k+c.ty<=limit+3);
  const pin=page.dot||CX.content.stops.find(s=>s.id===page.stop).dot;
- if(keep && pin && c.k*1500>limit*.58){
-    const px=pin.x*21735*c.k+c.tx,py=pin.y*1500*c.k+c.ty;
-    const group=marks.length>1||frame==='robe';
-    if(px>=5 && px<w-5 && py>4 && py<limit-10 && (!group||fits)){
-      CX.scroll.setReadingView(c);return;
-    }
- }
+ if(keep && pin && origin){focusDot(pin);return;}
  const bounds=marks.reduce((s,[x,y,u,v])=>[Math.min(s[0],x-u),Math.min(s[1],y-v),Math.max(s[2],x+u),Math.max(s[3],y+v)],[a,b,r,t]);
  let [x0,y0,x1,y1]=bounds;
  if(w<h&&page.marks.length===1&&['rightWide','right','middle','left','band'].includes(frame)){
@@ -122,10 +179,29 @@ function setPage(n,fromDot){
    el.onclick=()=>select(j);options.appendChild(el);
  });
  read();position(fromDot);
+ // 翻到哪一讲，「记下」就记在哪一讲。从目录进来、或这一讲没有提示点，也一样。
+ // 这一讲若已记下取景，翻过来时回到那次记下的样子。
+ if(!fromDot && CX.tune && CX.tune.dotFrame && CX.tune.dotFrame(dotKeyOf())){
+   const pn=pin0(); if(pn) focusDot(pn);
+ }
+ if(CX.tune && CX.tune.edit && CX.tune.setFocus){
+   const key=dotKeyOf(), o0=origin, pg=page, pn=pin0();
+   if(pn) CX.tune.setFocus({key,pin:pn,title:page.title,
+     replay(){ if(!card.hidden&&page===pg&&origin===o0){ focusDot(pn); } }});
+ }
+}
+function pin0(){
+ const own=page.dot||(CX.content.stops.find(s=>s.id===page.stop)||{}).dot;
+ if(own) return own;
+ // 这一讲画上没有提示点：用这一讲画面框的中心当参照，记下的左右上下仍能还原。
+ const fr=CX.content.frames[frame]||CX.content.frames[page.view];
+ if(!fr) return {x:0.5,y:0.5,zoom:'keep'};
+ return {x:(fr[0]+fr[2])/2/21735, y:(fr[1]+fr[3])/2/1500, zoom:'keep'};
 }
 function open(id,start,fromDot){
  const old=CX.scroll.snapshot();
  origin=fromDot?{...old,w:stage.clientWidth,h:stage.clientHeight}:null;
+ dotSession=!!fromDot;
  CX.scroll.holdAuto('reader',true);
  pages=CX.content.stops.filter(s=>s.route===id).flatMap(s=>s.pages.map(p=>({...p,stop:s.id,route:id})));
  const list=$('rd-list');list.replaceChildren();
@@ -142,10 +218,17 @@ function close(){
  const old=origin && first===i && origin.w===stage.clientWidth&&origin.h===stage.clientHeight;
  card.hidden=shade.hidden=true;stage.classList.remove('reading');
  CX.scroll.holdAuto('reader',false);
- if(old) CX.scroll.setReadingView(origin);
+ limit=0;
+ // v7.8: after a dot focus, ease back to the browsing camera (or to the normal scale if the reader moved on).
+ if(old) CX.scroll.easeView(origin,900);
+ else if(dotSession){
+   const k=c.fitH,cx=(stage.clientWidth/2-c.tx)/c.k;
+   CX.scroll.easeView({k,tx:stage.clientWidth/2-cx*k,ty:CX.scroll.midTy(k)},900);
+ }
  else if(c.k<c.fitH*.85)CX.scroll.locate((stage.clientWidth/2-c.tx)/c.k,0);
  else CX.scroll.setReadingView(c);
- origin=null;limit=0;
+ origin=null;dotSession=false;
+ if(CX.tune&&CX.tune.clearFocus)CX.tune.clearFocus();
 }
 function init(){
  $('rd-body').onscroll=more;
@@ -153,6 +236,7 @@ function init(){
  CX.on('camera',illuminate);
  CX.on('tap',e=>{
    if(card.hidden||!$('menu-panel').hidden)return;
+   if(CX.tune&&CX.tune.edit)return;   // edit mode: tapping/dragging must not close the note
    if(page.choices){
     const c=CX.scroll.snapshot(),r=stage.getBoundingClientRect();
     const x=(e.clientX-r.left-c.tx)/c.k,y=(e.clientY-r.top-c.ty)/c.k;
@@ -161,7 +245,7 @@ function init(){
    }
    CX.route.set('');
  });
- CX.on('swipe',()=>{if(!card.hidden){origin=null;CX.route.set('')}});
+ CX.on('swipe',()=>{if(CX.tune&&CX.tune.edit)return;if(!card.hidden){origin=null;CX.route.set('')}});
  document.addEventListener('keydown',e=>{
    if($('screen-viewer').hidden||e.target.tagName==='SELECT')return;
    if(!$('menu-panel').hidden){if(e.key==='Escape')$('menu-btn').click();return}
@@ -169,7 +253,7 @@ function init(){
    if(e.key==='Escape')CX.route.set('');
    if(e.key==='ArrowLeft'||e.key==='ArrowRight')setPage(i+(e.key==='ArrowRight'?1:-1));
  });
- new ResizeObserver(()=>{if(!card.hidden){position(!!origin&&first===i);more()}}).observe(card);
+ new ResizeObserver(()=>{if(CX.tune&&CX.tune.edit){more();return;}if(!card.hidden){position(!!origin&&first===i);more()}}).observe(card);
 }
 CX.reader={init,open,close,space,resize(){position(false);more()},zoom(f){if(f)CX.scroll.zoomBy(f);else position(false)},
  step(d){if(i+d>=pages.length)CX.route.set('');else setPage(i+d)}};

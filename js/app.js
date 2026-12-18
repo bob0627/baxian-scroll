@@ -62,29 +62,12 @@
     wakeSentinel = null;
   }
 
-  function updateSeals() {
-    var dots = CX.byId('seal-dots');
-    var total = CX.seals.total();
-    var got = CX.seals.count();
-    if (dots) {
-      dots.innerHTML = '';
-      var tasks = CX.content.tasks || [];
-      for (var i = 0; i < tasks.length; i++) {
-        var dot = document.createElement('span');
-        dot.className = 'seal-dot' + (CX.seals.map()[tasks[i].id] ? ' is-on' : '');
-        dot.textContent = tasks[i].seal;
-        dots.appendChild(dot);
-      }
-    }
+  function updateCardButtons() {
     var buttons = document.querySelectorAll('[data-action="open-quiz"]');
     for (var b = 0; b < buttons.length; b++) {
       buttons[b].disabled = false;
       buttons[b].textContent = ui().cardReady || '领取神仙卡';
     }
-    var seek = CX.byId('btn-seek');
-    if (seek) seek.hidden = CX.seals.hasAll() || got >= total;
-    var progress = CX.byId('seal-progress');
-    if (progress) progress.textContent = got + ' / ' + total + ' · ' + (ui().sealProgress || '');
   }
 
   function closeMenu() {
@@ -821,6 +804,9 @@
     var id = btn.getAttribute('data-id');
     if (action === 'enter-slow') {
       enterViewer(true);
+      // v7.8: 漫赏 starts the slow auto-unroll right away.
+      CX.scroll.slowSpeed();
+      CX.scroll.setAuto(true);
       CX.scroll.showDots(true);syncChrome();
       return;
     }
@@ -903,16 +889,6 @@
       enterViewer();
       return;
     }
-    if (action === 'skip-task') {
-      CX.guide.skipTask();
-      return;
-    }
-    if (action === 'seek-task') {
-      closeMenu();
-      if (routeId) CX.route.set('');
-      CX.guide.openNextTask();
-      return;
-    }
     if (action === 'goto-segment') {
       closeMenu();
       var stops = CX.content.stops || [];
@@ -988,7 +964,6 @@
       }
     });
     CX.on('toast', toast);
-    CX.on('seals', updateSeals);
     CX.on('screen', showScreen);
     CX.on('camera', function () {
       if (popStop && CX.popover && CX.popover.isOpen()) placePopover(popStop);
@@ -1019,7 +994,7 @@
       CX.guide.init();
       CX.quiz.init();
       syncChrome();
-      updateSeals();
+      updateCardButtons();
       booted = true;
       startUnroll();
       var key=location.hash.slice(1), initial=stopById(key);
