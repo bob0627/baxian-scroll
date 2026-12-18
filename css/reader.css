@@ -224,3 +224,11 @@ button:focus-visible{outline:2px solid #973927;outline-offset:-2px}
  #screen-viewer #menu-panel.menu-panel{top:calc(var(--topbar) + 6px)}
 }
 /* ===== end v7.6 top bar ===== */
+
+/* ===== t226: 收起 shrinks the note to a compact bottom bar; 展开 restores it ===== */
+#reader.collapsed{height:auto;background:rgba(250,239,216,.9)}
+#reader.collapsed #rd-body{display:none}
+#reader.collapsed.more:before,#reader.collapsed.more:after{display:none}
+#reader.collapsed .rd-head{border-bottom:0;padding:4px 0}
+#reader.collapsed .rd-head button,#reader.collapsed .rd-picker{white-space:nowrap}
+#reader.collapsed #rd-close{color:var(--red)}

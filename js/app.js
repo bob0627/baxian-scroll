@@ -849,6 +849,11 @@
       CX.route.set('');
       return;
     }
+    if (action === 'toggle-reader') {
+      // t226: 收起 shrinks the note to a bottom bar; 展开 brings the same lecture back.
+      if (CX.reader && CX.reader.toggleCollapse) CX.reader.toggleCollapse();
+      return;
+    }
     if (action === 'route-next') {
       CX.route.step(1);
       return;

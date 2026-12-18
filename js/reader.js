@@ -1,7 +1,7 @@
 (function (CX) {
 'use strict';
 const $=CX.byId, card=$('reader'), stage=$('stage'), shade=$('veil'), ctx=shade.getContext('2d');
-let pages=[],i=0,page,frame,marks=[],choice=-1,selected=-1,origin=null,first=-1,limit=0,dotSession=false;
+let pages=[],i=0,page,frame,marks=[],choice=-1,selected=-1,origin=null,first=-1,limit=0,dotSession=false,collapsed=false,skipResize=false;
 const lords=[[5395,395,185,185],[10405,330,185,185],[12775,430,200,200]];
 // All positions use the same 21735 × 1500 image as the scroll viewer.
 const subjects={
@@ -198,6 +198,32 @@ function pin0(){
  if(!fr) return {x:0.5,y:0.5,zoom:'keep'};
  return {x:(fr[0]+fr[2])/2/21735, y:(fr[1]+fr[3])/2/1500, zoom:'keep'};
 }
+// t226: 收起 = shrink the note to a compact bottom bar (讲解 stays open); 展开 = bring it back.
+function refreshLimit(){
+ if(card.hidden||!stage.clientWidth)return;
+ limit=Math.max(64,card.getBoundingClientRect().top-stage.getBoundingClientRect().top-6);
+}
+function setCollapsed(flag){
+ flag=!!flag;
+ collapsed=flag;
+ skipResize=true;
+ card.classList.toggle('collapsed',flag);
+ const btn=$('rd-close');
+ if(btn){btn.textContent=flag?'展开':'收起';btn.setAttribute('aria-label',flag?'展开讲解':'收起讲解');btn.setAttribute('aria-expanded',flag?'false':'true');}
+ if(card.hidden){skipResize=false;return;}
+ if(flag){
+   shade.hidden=true;card.classList.remove('more');
+   // Keep the camera where the user left it; only the free area above the bar changes.
+   refreshLimit();
+ }else{
+   shade.hidden=false;
+   refreshLimit();
+   illuminate(CX.scroll.snapshot());
+   more();
+ }
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{skipResize=false}));
+}
+function toggleCollapse(){if(!card.hidden)setCollapsed(!collapsed)}
 function open(id,start,fromDot){
  const old=CX.scroll.snapshot();
  origin=fromDot?{...old,w:stage.clientWidth,h:stage.clientHeight}:null;
@@ -206,6 +232,7 @@ function open(id,start,fromDot){
  pages=CX.content.stops.filter(s=>s.route===id).flatMap(s=>s.pages.map(p=>({...p,stop:s.id,route:id})));
  const list=$('rd-list');list.replaceChildren();
  pages.forEach((p,j)=>list.add(new Option((j+1)+'　'+p.title,j)));
+ setCollapsed(false);
  card.hidden=false;shade.hidden=false;
  stage.classList.add('reading');
  first=Math.max(0,pages.findIndex(p=>p.stop===start));
@@ -217,6 +244,7 @@ function close(){
  const c=CX.scroll.snapshot();
  const old=origin && first===i && origin.w===stage.clientWidth&&origin.h===stage.clientHeight;
  card.hidden=shade.hidden=true;stage.classList.remove('reading');
+ setCollapsed(false);
  CX.scroll.holdAuto('reader',false);
  limit=0;
  // v7.8: after a dot focus, ease back to the browsing camera (or to the normal scale if the reader moved on).
@@ -238,15 +266,15 @@ function init(){
    if(CX.menuDismissGesture)return;
    if(card.hidden||!$('menu-panel').hidden)return;
    if(CX.tune&&CX.tune.edit)return;   // edit mode: tapping/dragging must not close the note
-   if(page.choices){
+   // t226: tapping the painting never closes the note.
+   if(page.choices&&!card.classList.contains('collapsed')){
     const c=CX.scroll.snapshot(),r=stage.getBoundingClientRect();
     const x=(e.clientX-r.left-c.tx)/c.k,y=(e.clientY-r.top-c.ty)/c.k;
     const n=marks.findIndex(([a,b,u,v])=>Math.hypot((x-a)/u,(y-b)/v)<1.16);
     if(n>=0){select(n);return}
    }
-   CX.route.set('');
  });
- CX.on('swipe',()=>{if(CX.menuDismissGesture)return;if(CX.tune&&CX.tune.edit)return;if(!card.hidden){origin=null;CX.route.set('')}});
+ // t226: dragging/swiping the painting never closes the note.
  document.addEventListener('keydown',e=>{
    if($('screen-viewer').hidden||e.target.tagName==='SELECT')return;
    if(!$('menu-panel').hidden){if(e.key==='Escape')$('menu-btn').click();return}
@@ -254,8 +282,14 @@ function init(){
    if(e.key==='Escape')CX.route.set('');
    if(e.key==='ArrowLeft'||e.key==='ArrowRight')setPage(i+(e.key==='ArrowRight'?1:-1));
  });
- new ResizeObserver(()=>{if(CX.tune&&CX.tune.edit){more();return;}if(!card.hidden){position(!!origin&&first===i);more()}}).observe(card);
+ new ResizeObserver(()=>{
+   if(CX.tune&&CX.tune.edit){more();return;}
+   if(card.hidden)return;
+   // t226: collapsing/expanding (or resizing while collapsed) must not snap the camera.
+   if(skipResize||collapsed){refreshLimit();if(!collapsed)more();return;}
+   position(!!origin&&first===i);more();
+ }).observe(card);
 }
-CX.reader={init,open,close,space,resize(){position(false);more()},zoom(f){if(f)CX.scroll.zoomBy(f);else position(false)},
+CX.reader={init,open,close,space,setCollapsed,toggleCollapse,isCollapsed(){return collapsed},resize(){position(false);more()},zoom(f){if(f)CX.scroll.zoomBy(f);else position(false)},
  step(d){if(i+d>=pages.length)CX.route.set('');else setPage(i+d)}};
 })(window.CX);
