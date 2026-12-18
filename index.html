@@ -118,7 +118,7 @@
         <div id="viewer-top" class="browse-controls">
           <button id="btn-auto" data-action="toggle-auto">自动</button>
           <button id="btn-speed" data-action="cycle-speed">慢</button>
-          <button id="btn-dots" data-action="toggle-dots">隐藏提示点</button>
+          <button type="button" id="btn-back-cover" data-action="back" aria-label="返回封面">返回</button>
         </div>
         <div class="menu-actions">
           <button type="button" data-action="open-quiz" id="btn-card">领取神仙卡</button>
@@ -127,14 +127,14 @@
     </section>
 
     <section id="screen-quick" class="screen" data-screen="quick" hidden>
-      <header class="topbar">
-        <button type="button" data-action="back">返回</button>
-        <h2>现场速览</h2>
-        <button type="button" data-action="back-viewer">去卷上看</button>
-      </header>
+      <div id="quick-scrub" class="scrub quick-scrub">
+        <button type="button" class="quick-back" id="quick-back" data-action="back" aria-label="返回封面">返回</button>
+        <span class="quick-menu-spacer" aria-hidden="true">目录</span>
+        <div id="quick-minimap" class="minimap" aria-hidden="true">
+          <img id="quick-minimap-img" src="images/scroll/preview.webp" alt="">
+        </div>
+      </div>
       <div class="quick-wrap">
-        <p id="quick-lead" class="quick-lead">先看这几处。</p>
-        <p id="wake-status" class="wake-status"></p>
         <ol id="quick-list" class="quick-list"></ol>
         <p class="open-note">中国美术馆「悲鸿生命」· 原作陈列至 2026年12月25日</p>
         <button type="button" data-action="open-quiz">领取神仙卡</button>
