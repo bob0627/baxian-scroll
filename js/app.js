@@ -76,13 +76,23 @@
     if (CX.scroll && CX.scroll.holdAuto) CX.scroll.holdAuto('menu', false);
   }
 
-  // menu-panel-outside-close: tap anywhere outside menu to auto-hide
+  // menu-panel-outside-close: tap anywhere outside menu to auto-hide.
+  // This gesture must not also close the explanation card.
+  CX.menuDismissGesture = false;
   document.addEventListener('pointerdown', function (e) {
     var panel = CX.byId('menu-panel');
     if (!panel || panel.hidden) return;
     if (panel.contains(e.target)) return;
     if (e.target.closest && e.target.closest('[data-action="toggle-menu"]')) return;
+    CX.menuDismissGesture = true;
     closeMenu();
+  }, true);
+  document.addEventListener('pointerup', function () {
+    if (!CX.menuDismissGesture) return;
+    setTimeout(function () { CX.menuDismissGesture = false; }, 0);
+  }, true);
+  document.addEventListener('pointercancel', function () {
+    CX.menuDismissGesture = false;
   }, true);
 
   function syncChrome() {

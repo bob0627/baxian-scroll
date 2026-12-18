@@ -235,6 +235,7 @@ function init(){
  $('rd-list').onchange=e=>setPage(+e.target.value);
  CX.on('camera',illuminate);
  CX.on('tap',e=>{
+   if(CX.menuDismissGesture)return;
    if(card.hidden||!$('menu-panel').hidden)return;
    if(CX.tune&&CX.tune.edit)return;   // edit mode: tapping/dragging must not close the note
    if(page.choices){
@@ -245,7 +246,7 @@ function init(){
    }
    CX.route.set('');
  });
- CX.on('swipe',()=>{if(CX.tune&&CX.tune.edit)return;if(!card.hidden){origin=null;CX.route.set('')}});
+ CX.on('swipe',()=>{if(CX.menuDismissGesture)return;if(CX.tune&&CX.tune.edit)return;if(!card.hidden){origin=null;CX.route.set('')}});
  document.addEventListener('keydown',e=>{
    if($('screen-viewer').hidden||e.target.tagName==='SELECT')return;
    if(!$('menu-panel').hidden){if(e.key==='Escape')$('menu-btn').click();return}
